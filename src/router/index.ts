@@ -4,6 +4,7 @@ import Layout from '@/layout/index.vue'
 import Dashboard from '@/views/dashboard/index.vue'
 import Finance from '@/views/finance/index.vue'
 import FoodManage from '@/views/food-manage/index.vue'
+import CategoryManage from '@/views/category-manage/index.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -41,6 +42,15 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: '菜品管理',
           icon: 'ios-restaurant'
+        }
+      },
+      {
+        path: 'category-manage',
+        name: 'CategoryManage',
+        component: CategoryManage,
+        meta: {
+          title: '分类管理',
+          icon: 'ios-list'
         }
       }
     ]

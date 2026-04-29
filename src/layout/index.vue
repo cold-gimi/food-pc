@@ -152,6 +152,10 @@
             <Icon type="ios-restaurant" />
             <span v-show="!isCollapsed">菜品管理</span>
           </MenuItem>
+          <MenuItem name="category-manage" to="/category-manage">
+            <Icon type="ios-list" />
+            <span v-show="!isCollapsed">分类管理</span>
+          </MenuItem>
         </Menu>
       </Sider>
       <Content class="layout-content">
@@ -203,7 +207,8 @@ const currentPageTitle = computed(() => {
   const pathMap: Record<string, string> = {
     '/dashboard': '首页',
     '/finance': '财务中心',
-    '/food-manage': '菜品管理'
+    '/food-manage': '菜品管理',
+    '/category-manage': '分类管理'
   }
   return pathMap[route.path] || '首页'
 })
@@ -212,7 +217,8 @@ const currentPageIcon = computed(() => {
   const pathMap: Record<string, string> = {
     '/dashboard': 'ios-home',
     '/finance': 'ios-cash',
-    '/food-manage': 'ios-restaurant'
+    '/food-manage': 'ios-restaurant',
+    '/category-manage': 'ios-list'
   }
   return pathMap[route.path] || 'ios-home'
 })
