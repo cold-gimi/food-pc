@@ -17,7 +17,6 @@
             :min="1"
             :max="999"
             size="small"
-            style="width: 80px"
             @on-change="handleSortChange(row)"
           />
         </template>
@@ -146,6 +145,26 @@ const {
   setTotal
 } = usePagination(10, 8)
 
+const { handleToggleStatus } = useToggleStatus({
+  enableAction: '启用',
+  disableAction: '禁用'
+})
+
+const categoryForm = reactive<CategoryForm>({
+  name: '',
+  description: '',
+  sort: 0,
+  status: 1
+})
+
+const resetForm = () => {
+  categoryForm.name = ''
+  categoryForm.description = ''
+  categoryForm.sort = 0
+  categoryForm.status = 1
+  categoryForm.id = undefined
+}
+
 const {
   showModal: showCategoryModal,
   isEdit,
@@ -163,18 +182,6 @@ const {
   onCancelConfirm: resetForm
 })
 
-const { handleToggleStatus } = useToggleStatus({
-  enableAction: '启用',
-  disableAction: '禁用'
-})
-
-const categoryForm = reactive<CategoryForm>({
-  name: '',
-  description: '',
-  sort: 0,
-  status: 1
-})
-
 const formRules = {
   name: [
     { required: true, message: '请输入分类名称', trigger: 'blur' },
@@ -189,7 +196,7 @@ const columns = [
   {
     title: '排序',
     key: 'sort',
-    width: 80,
+    minWidth: 80,
     align: 'center',
     slot: 'sort'
   },
@@ -295,14 +302,6 @@ const categoryList = ref<CategoryItem[]>([
     createTime: '2024-01-15 11:05:00'
   }
 ])
-
-const resetForm = () => {
-  categoryForm.name = ''
-  categoryForm.description = ''
-  categoryForm.sort = 0
-  categoryForm.status = 1
-  categoryForm.id = undefined
-}
 
 const handleAdd = () => {
   resetForm()
