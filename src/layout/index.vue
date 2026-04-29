@@ -123,6 +123,10 @@
             <Icon type="ios-cash" />
             财务中心
           </MenuItem>
+          <MenuItem name="food-manage" to="/food-manage">
+            <Icon type="ios-restaurant" />
+            菜品管理
+          </MenuItem>
         </Menu>
       </Sider>
       <Content class="layout-content">
