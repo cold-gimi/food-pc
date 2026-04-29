@@ -630,7 +630,7 @@ onMounted(() => {
 <style scoped>
 .finance {
   width: 100%;
-  padding: 16px;
+  padding: 20px;
 }
 
 .stats-grid {

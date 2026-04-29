@@ -107,12 +107,151 @@
         @on-page-size-change="handlePageSizeChange"
       />
     </div>
+
+    <Modal
+      v-model="showFoodModal"
+      :title="isEdit ? '编辑菜品' : '添加菜品'"
+      width="700px"
+      :mask-closable="false"
+    >
+      <Form
+        :model="foodForm"
+        :rules="formRules"
+        :label-width="80"
+        ref="formRef"
+      >
+        <Row :gutter="20">
+          <Col :span="12">
+            <FormItem label="菜品名称" prop="name">
+              <Input v-model="foodForm.name" placeholder="请输入菜品名称" />
+            </FormItem>
+          </Col>
+          <Col :span="12">
+            <FormItem label="分类" prop="category">
+              <Select v-model="foodForm.category" placeholder="请选择分类" style="width: 100%">
+                <Option v-for="item in categoryList" :key="item.value" :value="item.value">
+                  {{ item.label }}
+                </Option>
+              </Select>
+            </FormItem>
+          </Col>
+        </Row>
+        <Row :gutter="20">
+          <Col :span="12">
+            <FormItem label="售价" prop="price">
+              <InputNumber v-model="foodForm.price" :min="0" :precision="2" placeholder="请输入售价" style="width: 100%" />
+            </FormItem>
+          </Col>
+          <Col :span="12">
+            <FormItem label="原价">
+              <InputNumber v-model="foodForm.originalPrice" :min="0" :precision="2" placeholder="请输入原价（可选）" style="width: 100%" />
+            </FormItem>
+          </Col>
+        </Row>
+        <FormItem label="菜品描述" prop="description">
+          <Input v-model="foodForm.description" type="textarea" :rows="3" placeholder="请输入菜品描述" />
+        </FormItem>
+        <FormItem label="菜品图片">
+          <div class="image-upload">
+            <div v-if="foodForm.image" class="image-preview">
+              <img :src="foodForm.image" alt="菜品图片" />
+              <div class="image-actions">
+                <Button size="small" @click="clearImage">更换图片</Button>
+              </div>
+            </div>
+            <div v-else class="image-placeholder">
+              <Icon type="ios-camera" :size="40" />
+              <div>点击上传图片</div>
+              <input type="file" accept="image/*" @change="handleImageUpload" class="file-input" />
+            </div>
+          </div>
+        </FormItem>
+        <Row :gutter="20">
+          <Col :span="12">
+            <FormItem label="标签">
+              <Select v-model="foodForm.tags" multiple placeholder="请选择标签" style="width: 100%">
+                <Option v-for="item in tagList" :key="item.value" :value="item.label">
+                  {{ item.label }}
+                </Option>
+              </Select>
+            </FormItem>
+          </Col>
+          <Col :span="12">
+            <FormItem label="状态">
+              <RadioGroup v-model="foodForm.status">
+                <Radio :label="1">上架</Radio>
+                <Radio :label="0">下架</Radio>
+              </RadioGroup>
+            </FormItem>
+          </Col>
+        </Row>
+        <Row :gutter="20">
+          <Col :span="12">
+            <FormItem label="热门推荐">
+              <Checkbox v-model="foodForm.isHot">设为热门</Checkbox>
+            </FormItem>
+          </Col>
+          <Col :span="12">
+            <FormItem label="新品上市">
+              <Checkbox v-model="foodForm.isNew">设为新品</Checkbox>
+            </FormItem>
+          </Col>
+        </Row>
+        <FormItem label="表情标签">
+          <div class="emoji-selector">
+            <span
+              v-for="emoji in emojiOptions"
+              :key="emoji"
+              :class="['emoji-item', { 'selected': foodForm.emojis.includes(emoji) }]"
+              @click="toggleEmoji(emoji)"
+            >
+              {{ emoji }}
+            </span>
+          </div>
+        </FormItem>
+      </Form>
+      <div slot="footer">
+        <Button @click="handleCancel">取消</Button>
+        <Button type="primary" :loading="submitLoading" @click="handleSubmit">
+          {{ isEdit ? '保存修改' : '确认添加' }}
+        </Button>
+      </div>
+    </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { Message, Modal } from 'view-ui-plus'
+
+interface FoodItem {
+  id: number
+  name: string
+  description: string
+  price: number
+  originalPrice: number | null
+  status: number
+  image: string
+  tags: string[]
+  emojis: string[]
+  isHot: boolean
+  isNew: boolean
+}
+
+interface FoodForm {
+  id?: number
+  name: string
+  category: string
+  price: number
+  originalPrice: number | null
+  description: string
+  image: string
+  tags: string[]
+  status: number
+  isHot: boolean
+  isNew: boolean
+  emojis: string[]
+}
 
 const categoryList = [
   { value: '1', label: '川菜' },
@@ -133,6 +272,8 @@ const tagList = [
   { value: '5', label: '厨师推荐' }
 ]
 
+const emojiOptions = ['🌶️', '😋', '🔥', '🍖', '🐟', '🦐', '🍽️', '💚', '👨‍🍳', '🥓', '🥩', '😎']
+
 const searchForm = reactive({
   category: '',
   status: '',
@@ -143,6 +284,32 @@ const searchForm = reactive({
 const currentPage = ref(1)
 const pageSize = ref(12)
 const total = ref(25)
+
+const showFoodModal = ref(false)
+const isEdit = ref(false)
+const submitLoading = ref(false)
+const formRef = ref()
+
+const foodForm = reactive<FoodForm>({
+  name: '',
+  category: '',
+  price: 0,
+  originalPrice: null,
+  description: '',
+  image: '',
+  tags: [],
+  status: 1,
+  isHot: false,
+  isNew: false,
+  emojis: []
+})
+
+const formRules = {
+  name: [{ required: true, message: '请输入菜品名称', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择分类', trigger: 'change' }],
+  price: [{ required: true, type: 'number', min: 0, message: '请输入有效的售价', trigger: 'blur' }],
+  description: [{ required: true, message: '请输入菜品描述', trigger: 'blur' }]
+}
 
 const foodList = ref([
   {
@@ -286,15 +453,137 @@ const handleSync = () => {
   })
 }
 
+const resetForm = () => {
+  foodForm.name = ''
+  foodForm.category = ''
+  foodForm.price = 0
+  foodForm.originalPrice = null
+  foodForm.description = ''
+  foodForm.image = ''
+  foodForm.tags = []
+  foodForm.status = 1
+  foodForm.isHot = false
+  foodForm.isNew = false
+  foodForm.emojis = []
+  foodForm.id = undefined
+}
+
 const handleAdd = () => {
-  Message.info('添加菜品功能')
+  isEdit.value = false
+  resetForm()
+  showFoodModal.value = true
 }
 
-const handleEdit = (food: any) => {
-  Message.info(`编辑菜品: ${food.name}`)
+const handleEdit = (food: FoodItem) => {
+  isEdit.value = true
+  resetForm()
+  
+  foodForm.id = food.id
+  foodForm.name = food.name
+  foodForm.description = food.description
+  foodForm.price = food.price
+  foodForm.originalPrice = food.originalPrice
+  foodForm.image = food.image
+  foodForm.tags = [...food.tags]
+  foodForm.status = food.status
+  foodForm.isHot = food.isHot
+  foodForm.isNew = food.isNew
+  foodForm.emojis = [...food.emojis]
+  
+  showFoodModal.value = true
 }
 
-const handleToggleStatus = (food: any) => {
+const handleCancel = () => {
+  Modal.confirm({
+    title: '确认取消',
+    content: isEdit.value ? '确定要取消编辑吗？已修改的内容将不会保存。' : '确定要取消添加吗？',
+    onOk: () => {
+      showFoodModal.value = false
+      resetForm()
+    }
+  })
+}
+
+const handleSubmit = () => {
+  formRef.value.validate((valid: boolean) => {
+    if (!valid) return
+    
+    submitLoading.value = true
+    
+    setTimeout(() => {
+      if (isEdit.value && foodForm.id) {
+        const index = foodList.value.findIndex((item: FoodItem) => item.id === foodForm.id)
+        if (index !== -1) {
+          foodList.value[index] = {
+            id: foodForm.id,
+            name: foodForm.name,
+            description: foodForm.description,
+            price: foodForm.price,
+            originalPrice: foodForm.originalPrice,
+            status: foodForm.status,
+            image: foodForm.image || getDefaultImage(),
+            tags: foodForm.tags,
+            emojis: foodForm.emojis,
+            isHot: foodForm.isHot,
+            isNew: foodForm.isNew
+          }
+          Message.success('菜品修改成功')
+        }
+      } else {
+        const newFood: FoodItem = {
+          id: Date.now(),
+          name: foodForm.name,
+          description: foodForm.description,
+          price: foodForm.price,
+          originalPrice: foodForm.originalPrice,
+          status: foodForm.status,
+          image: foodForm.image || getDefaultImage(),
+          tags: foodForm.tags,
+          emojis: foodForm.emojis,
+          isHot: foodForm.isHot,
+          isNew: foodForm.isNew
+        }
+        foodList.value.unshift(newFood)
+        total.value++
+        Message.success('菜品添加成功')
+      }
+      
+      submitLoading.value = false
+      showFoodModal.value = false
+      resetForm()
+    }, 1000)
+  })
+}
+
+const getDefaultImage = () => {
+  return 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E7%B2%BE%E7%BE%8E%E8%8F%9C%E5%93%81%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd'
+}
+
+const toggleEmoji = (emoji: string) => {
+  const index = foodForm.emojis.indexOf(emoji)
+  if (index > -1) {
+    foodForm.emojis.splice(index, 1)
+  } else {
+    foodForm.emojis.push(emoji)
+  }
+}
+
+const handleImageUpload = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  if (input.files && input.files[0]) {
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      foodForm.image = e.target?.result as string
+    }
+    reader.readAsDataURL(input.files[0])
+  }
+}
+
+const clearImage = () => {
+  foodForm.image = ''
+}
+
+const handleToggleStatus = (food: FoodItem) => {
   const action = food.status === 1 ? '下架' : '上架'
   Modal.confirm({
     title: `${action}确认`,
@@ -487,5 +776,101 @@ const handlePageSizeChange = (size: number) => {
   display: flex;
   justify-content: center;
   padding: 20px 0;
+}
+
+.image-upload {
+  display: flex;
+  gap: 20px;
+}
+
+.image-preview {
+  position: relative;
+  width: 150px;
+  height: 120px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px dashed #d9d9d9;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-actions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.image-placeholder {
+  position: relative;
+  width: 150px;
+  height: 120px;
+  border: 1px dashed #d9d9d9;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.3s;
+  color: #999;
+}
+
+.image-placeholder:hover {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.image-placeholder div {
+  font-size: 12px;
+  margin-top: 8px;
+}
+
+.file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.emoji-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.emoji-item {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.emoji-item:hover {
+  border-color: #667eea;
+  transform: scale(1.1);
+}
+
+.emoji-item.selected {
+  background: #f0f5ff;
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
 }
 </style>

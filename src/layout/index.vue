@@ -2,7 +2,25 @@
   <Layout class="layout">
     <Header class="layout-header">
       <div class="layout-header-left">
+        <Button 
+          :type="isCollapsed ? 'primary' : 'default'" 
+          :icon="isCollapsed ? 'ios-menu' : 'ios-menu-outline'" 
+          class="collapse-btn"
+          @click="toggleSidebar"
+        />
         <div class="logo">🍽️ 点餐管理系统</div>
+        <div class="breadcrumb-wrapper">
+          <Breadcrumb>
+            <BreadcrumbItem to="/dashboard">
+              <Icon type="ios-home" />
+              <span>首页</span>
+            </BreadcrumbItem>
+            <BreadcrumbItem v-if="currentPageTitle !== '首页'">
+              <Icon :type="currentPageIcon" />
+              <span>{{ currentPageTitle }}</span>
+            </BreadcrumbItem>
+          </Breadcrumb>
+        </div>
         <Input
           v-model="searchValue"
           placeholder="搜索菜单..."
@@ -107,25 +125,32 @@
       </div>
     </Modal>
     <Layout>
-      <Sider width="200" class="sidebar">
+      <Sider 
+        :width="isCollapsed ? 64 : sidebarWidth" 
+        :collapsed-width="64"
+        :collapsed="isCollapsed"
+        class="sidebar"
+        :class="{ 'sidebar-collapsed': isCollapsed }"
+      >
         <Menu
           :active-name="activeMenu"
           :open-names="['dashboard']"
           theme="light"
-          width="200"
+          :width="isCollapsed ? 64 : sidebarWidth"
+          :collapsed="isCollapsed"
           @on-select="handleMenuSelect"
         >
           <MenuItem name="dashboard" to="/dashboard">
             <Icon type="ios-home" />
-            首页
+            <span v-show="!isCollapsed">首页</span>
           </MenuItem>
           <MenuItem name="finance" to="/finance">
             <Icon type="ios-cash" />
-            财务中心
+            <span v-show="!isCollapsed">财务中心</span>
           </MenuItem>
           <MenuItem name="food-manage" to="/food-manage">
             <Icon type="ios-restaurant" />
-            菜品管理
+            <span v-show="!isCollapsed">菜品管理</span>
           </MenuItem>
         </Menu>
       </Sider>
@@ -161,6 +186,7 @@ const showProfileModal = ref(false)
 const showLayoutSetting = ref(false)
 const sidebarWidth = ref(200)
 const themeColor = ref('#667eea')
+const isCollapsed = ref(false)
 
 const user = computed(() => store.state.user)
 const currentRestaurant = computed({
@@ -172,6 +198,28 @@ const notificationList = computed(() => store.state.notificationList || [])
 const notificationsCount = computed(() => {
   return notificationList.value.filter((n: Notification) => !n.read).length
 })
+
+const currentPageTitle = computed(() => {
+  const pathMap: Record<string, string> = {
+    '/dashboard': '首页',
+    '/finance': '财务中心',
+    '/food-manage': '菜品管理'
+  }
+  return pathMap[route.path] || '首页'
+})
+
+const currentPageIcon = computed(() => {
+  const pathMap: Record<string, string> = {
+    '/dashboard': 'ios-home',
+    '/finance': 'ios-cash',
+    '/food-manage': 'ios-restaurant'
+  }
+  return pathMap[route.path] || 'ios-home'
+})
+
+const toggleSidebar = () => {
+  isCollapsed.value = !isCollapsed.value
+}
 
 const handleSearch = () => {
   if (searchValue.value) {
@@ -378,5 +426,96 @@ watch(showNotificationModal, (val) => {
   margin-bottom: 8px;
   height: 28px;
   line-height: 28px;
+}
+
+.collapse-btn {
+  margin-right: 16px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.3s;
+}
+
+.collapse-btn:hover {
+  background: #f0f5ff;
+}
+
+.breadcrumb-wrapper {
+  margin-right: 20px;
+}
+
+.breadcrumb-wrapper :deep(.ivu-breadcrumb) {
+  font-size: 14px;
+}
+
+.breadcrumb-wrapper :deep(.ivu-breadcrumb-item) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.breadcrumb-wrapper :deep(.ivu-breadcrumb-item a) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #667eea;
+}
+
+.breadcrumb-wrapper :deep(.ivu-breadcrumb-item:last-child) {
+  color: #333;
+  font-weight: 500;
+}
+
+.breadcrumb-wrapper :deep(.ivu-breadcrumb-item-separator) {
+  margin: 0 8px;
+  color: #999;
+}
+
+.sidebar {
+  transition: width 0.3s ease;
+}
+
+.sidebar-collapsed {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+  flex: 0 0 64px !important;
+}
+
+.sidebar-collapsed :deep(.ivu-menu) {
+  width: 64px !important;
+}
+
+.sidebar-collapsed :deep(.ivu-menu-item) {
+  padding: 0 !important;
+  justify-content: center;
+  text-align: center;
+}
+
+.sidebar-collapsed :deep(.ivu-menu-item .ivu-icon) {
+  margin-right: 0 !important;
+  font-size: 18px;
+}
+
+.sidebar-collapsed :deep(.ivu-menu-item-active) {
+  border-right: none !important;
+  border-left: 3px solid #667eea;
+}
+
+.layout-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.layout-header-left .logo {
+  margin-right: 20px;
+}
+
+.layout-header-left .breadcrumb-wrapper {
+  margin-right: 20px;
 }
 </style>
