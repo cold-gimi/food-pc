@@ -1,11 +1,9 @@
 <template>
   <div class="category-manage">
-    <div class="header-section">
-      <div class="header-title">分类管理</div>
-      <Button type="primary" icon="ios-add" @click="handleAdd">添加分类</Button>
-    </div>
-
     <div class="table-section">
+      <div class="table-header">
+        <Button type="primary" icon="ios-add" @click="handleAdd">添加分类</Button>
+      </div>
       <Table
         :columns="columns"
         :data="categoryList"
@@ -13,23 +11,15 @@
         :highlight-row="true"
         :striped="true"
       >
-        <template #sort="{ row, index }">
-          <div class="sort-actions">
-            <Button
-              type="text"
-              size="small"
-              icon="ios-arrow-up"
-              :disabled="index === 0"
-              @click="handleSort(row, index, 'up')"
-            />
-            <Button
-              type="text"
-              size="small"
-              icon="ios-arrow-down"
-              :disabled="index === categoryList.length - 1"
-              @click="handleSort(row, index, 'down')"
-            />
-          </div>
+        <template #sort="{ row }">
+          <InputNumber
+            v-model="row.sort"
+            :min="1"
+            :max="999"
+            size="small"
+            style="width: 80px"
+            @on-change="handleSortChange(row)"
+          />
         </template>
         <template #status="{ row }">
           <Tag :color="row.status === 1 ? 'green' : 'default'">
@@ -123,7 +113,10 @@
 
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
-import { Message, Modal } from 'view-ui-plus'
+import { Message } from 'view-ui-plus'
+import { usePagination } from '@/composables/usePagination'
+import { useModal } from '@/composables/useModal'
+import { useToggleStatus } from '@/composables/useToggleStatus'
 
 interface CategoryItem {
   id: number
@@ -143,14 +136,37 @@ interface CategoryForm {
 }
 
 const loading = ref(false)
-const currentPage = ref(1)
-const pageSize = ref(10)
-const total = ref(8)
 
-const showCategoryModal = ref(false)
-const isEdit = ref(false)
-const submitLoading = ref(false)
-const formRef = ref()
+const {
+  currentPage,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
+  setTotal
+} = usePagination(10, 8)
+
+const {
+  showModal: showCategoryModal,
+  isEdit,
+  submitLoading,
+  formRef,
+  handleCancel,
+  closeModal,
+  startSubmit,
+  finishSubmit,
+  openAddModal,
+  openEditModal
+} = useModal({
+  editTitle: '编辑分类',
+  addTitle: '添加分类',
+  onCancelConfirm: resetForm
+})
+
+const { handleToggleStatus } = useToggleStatus({
+  enableAction: '启用',
+  disableAction: '禁用'
+})
 
 const categoryForm = reactive<CategoryForm>({
   name: '',
@@ -289,14 +305,12 @@ const resetForm = () => {
 }
 
 const handleAdd = () => {
-  isEdit.value = false
   resetForm()
   categoryForm.sort = categoryList.value.length + 1
-  showCategoryModal.value = true
+  openAddModal()
 }
 
 const handleEdit = (row: CategoryItem) => {
-  isEdit.value = true
   resetForm()
   
   categoryForm.id = row.id
@@ -305,25 +319,14 @@ const handleEdit = (row: CategoryItem) => {
   categoryForm.sort = row.sort
   categoryForm.status = row.status
   
-  showCategoryModal.value = true
-}
-
-const handleCancel = () => {
-  Modal.confirm({
-    title: '确认取消',
-    content: isEdit.value ? '确定要取消编辑吗？已修改的内容将不会保存。' : '确定要取消添加吗？',
-    onOk: () => {
-      showCategoryModal.value = false
-      resetForm()
-    }
-  })
+  openEditModal()
 }
 
 const handleSubmit = () => {
   formRef.value.validate((valid: boolean) => {
     if (!valid) return
     
-    submitLoading.value = true
+    startSubmit()
     
     setTimeout(() => {
       if (isEdit.value && categoryForm.id) {
@@ -336,7 +339,8 @@ const handleSubmit = () => {
             sort: categoryForm.sort,
             status: categoryForm.status
           }
-          Message.success('分类修改成功')
+          finishSubmit(true, '分类修改成功')
+          resetForm()
         }
       } else {
         const newCategory: CategoryItem = {
@@ -355,49 +359,16 @@ const handleSubmit = () => {
           }).replace(/\//g, '-')
         }
         categoryList.value.push(newCategory)
-        total.value++
-        Message.success('分类添加成功')
+        setTotal(total.value + 1)
+        finishSubmit(true, '分类添加成功')
+        resetForm()
       }
-      
-      submitLoading.value = false
-      showCategoryModal.value = false
-      resetForm()
     }, 1000)
   })
 }
 
-const handleSort = (row: CategoryItem, index: number, direction: 'up' | 'down') => {
-  const targetIndex = direction === 'up' ? index - 1 : index + 1
-  const temp = categoryList.value[index]
-  categoryList.value[index] = categoryList.value[targetIndex]
-  categoryList.value[targetIndex] = temp
-  
-  categoryList.value.forEach((item, i) => {
-    item.sort = i + 1
-  })
-  
-  Message.success(`已${direction === 'up' ? '上移' : '下移'}`)
-}
-
-const handleToggleStatus = (row: CategoryItem) => {
-  const action = row.status === 1 ? '禁用' : '启用'
-  Modal.confirm({
-    title: `${action}确认`,
-    content: `确定要${action}分类【${row.name}】吗？`,
-    onOk: () => {
-      row.status = row.status === 1 ? 0 : 1
-      Message.success(`${action}成功`)
-    }
-  })
-}
-
-const handlePageChange = (page: number) => {
-  currentPage.value = page
-}
-
-const handlePageSizeChange = (size: number) => {
-  pageSize.value = size
-  currentPage.value = 1
+const handleSortChange = (row: CategoryItem) => {
+  Message.success(`排序已更新为 ${row.sort}`)
 }
 </script>
 
@@ -407,23 +378,6 @@ const handlePageSizeChange = (size: number) => {
   padding: 20px;
 }
 
-.header-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.header-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #333;
-}
-
 .table-section {
   background: #fff;
   border-radius: 8px;
@@ -431,30 +385,10 @@ const handlePageSizeChange = (size: number) => {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-.sort-actions {
+.table-header {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  align-items: center;
-}
-
-.sort-actions .ivu-btn {
-  width: 28px;
-  height: 24px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.sort-actions .ivu-btn:hover {
-  background: #f0f5ff;
-  color: #667eea;
-}
-
-.sort-actions .ivu-btn:disabled {
-  color: #d9d9d9;
-  cursor: not-allowed;
+  justify-content: flex-start;
+  margin-bottom: 16px;
 }
 
 .action-buttons {
