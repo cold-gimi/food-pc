@@ -119,6 +119,10 @@
             <Icon type="ios-home" />
             首页
           </MenuItem>
+          <MenuItem name="finance" to="/finance">
+            <Icon type="ios-cash" />
+            财务中心
+          </MenuItem>
         </Menu>
       </Sider>
       <Content class="layout-content">
