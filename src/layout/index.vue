@@ -257,11 +257,6 @@ watch(showNotificationModal, (val) => {
   border-right: none;
 }
 
-.ivu-menu-item {
-  height: 50px;
-  line-height: 50px;
-}
-
 .ivu-menu-item-active {
   background: #f0f5ff !important;
   color: #667eea !important;

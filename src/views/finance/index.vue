@@ -1,11 +1,7 @@
 <template>
   <div class="finance">
     <div class="stats-grid">
-      <div 
-        class="stat-card balance" 
-        @click="handleCardClick('balance')"
-        :class="{ 'card-animate': animateBalance }"
-      >
+      <div class="stat-card balance">
         <div class="card-icon">
           <Icon type="ios-cash" :size="32" />
         </div>
@@ -14,16 +10,9 @@
           <div class="card-value">¥{{ formatNumber(financeStats.balance) }}</div>
           <div class="card-desc">可提现金额</div>
         </div>
-        <div class="card-arrow">
-          <Icon type="ios-arrow-forward" />
-        </div>
       </div>
 
-      <div 
-        class="stat-card income" 
-        @click="handleCardClick('income')"
-        :class="{ 'card-animate': animateIncome }"
-      >
+      <div class="stat-card income">
         <div class="card-icon">
           <Icon type="ios-trending-up" :size="32" />
         </div>
@@ -32,16 +21,9 @@
           <div class="card-value">¥{{ formatNumber(financeStats.monthlyIncome) }}</div>
           <div class="card-desc">较上月 <span class="up">+{{ financeStats.incomeGrowth }}%</span></div>
         </div>
-        <div class="card-arrow">
-          <Icon type="ios-arrow-forward" />
-        </div>
       </div>
 
-      <div 
-        class="stat-card expense" 
-        @click="handleCardClick('expense')"
-        :class="{ 'card-animate': animateExpense }"
-      >
+      <div class="stat-card expense">
         <div class="card-icon">
           <Icon type="ios-trending-down" :size="32" />
         </div>
@@ -50,16 +32,9 @@
           <div class="card-value">¥{{ formatNumber(financeStats.monthlyExpense) }}</div>
           <div class="card-desc">较上月 <span class="down">-{{ financeStats.expenseGrowth }}%</span></div>
         </div>
-        <div class="card-arrow">
-          <Icon type="ios-arrow-forward" />
-        </div>
       </div>
 
-      <div 
-        class="stat-card profit" 
-        @click="handleCardClick('profit')"
-        :class="{ 'card-animate': animateProfit }"
-      >
+      <div class="stat-card profit">
         <div class="card-icon">
           <Icon type="ios-podium" :size="32" />
         </div>
@@ -67,9 +42,6 @@
           <div class="card-title">本月利润</div>
           <div class="card-value">¥{{ formatNumber(financeStats.monthlyProfit) }}</div>
           <div class="card-desc">利润率 <span class="up">{{ financeStats.profitMargin }}%</span></div>
-        </div>
-        <div class="card-arrow">
-          <Icon type="ios-arrow-forward" />
         </div>
       </div>
     </div>
@@ -233,6 +205,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue'
 import { Message } from 'view-ui-plus'
+import * as XLSX from 'xlsx'
 
 interface FinanceStats {
   balance: number
@@ -261,10 +234,6 @@ interface TabItem {
   count: number
 }
 
-const animateBalance = ref(false)
-const animateIncome = ref(false)
-const animateExpense = ref(false)
-const animateProfit = ref(false)
 const activeTab = ref('income')
 const tableLoading = ref(false)
 const showDetailModal = ref(false)
@@ -512,34 +481,6 @@ const getStatusColor = (status: string): string => {
   return colorMap[status] || 'default'
 }
 
-const handleCardClick = (cardType: string) => {
-  const animateMap: Record<string, typeof animateBalance> = {
-    balance: animateBalance,
-    income: animateIncome,
-    expense: animateExpense,
-    profit: animateProfit
-  }
-  const tabMap: Record<string, string> = {
-    balance: 'withdraw',
-    income: 'income',
-    expense: 'expense',
-    profit: 'income'
-  }
-  
-  const animate = animateMap[cardType]
-  if (animate) {
-    animate.value = true
-    setTimeout(() => {
-      animate.value = false
-    }, 500)
-  }
-  
-  const targetTab = tabMap[cardType]
-  if (targetTab && activeTab.value !== targetTab) {
-    activeTab.value = targetTab
-  }
-}
-
 const handleTabChange = (tab: string) => {
   activeTab.value = tab
   pagination.current = 1
@@ -572,9 +513,72 @@ const confirmReconciliation = () => {
 
 const handleExport = () => {
   Message.info('正在生成账单文件...')
-  setTimeout(() => {
-    Message.success('账单导出成功')
-  }, 1500)
+  
+  try {
+    const currentData = currentTableData.value
+    const tabName = activeTab.value === 'income' ? '收款记录' : 
+                   activeTab.value === 'expense' ? '支出记录' : '提现记录'
+    
+    if (currentData.length === 0) {
+      Message.warning('当前标签页没有可导出的数据')
+      return
+    }
+    
+    const exportData = currentData.map((row, index) => {
+      const baseData = {
+        '序号': index + 1,
+        '订单编号': row.orderNo,
+        '交易类型': row.type,
+        '交易金额': row.type === '收入' ? `+¥${formatNumber(row.amount)}` : `-¥${formatNumber(row.amount)}`,
+        '支付方式': row.payMethod,
+        '交易状态': row.status,
+        '交易时间': row.time,
+        '备注': row.remark || ''
+      }
+      return baseData
+    })
+    
+    const worksheet = XLSX.utils.json_to_sheet(exportData)
+    
+    const colWidths = [
+      { wch: 8 },
+      { wch: 22 },
+      { wch: 10 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 10 },
+      { wch: 20 },
+      { wch: 20 }
+    ]
+    worksheet['!cols'] = colWidths
+    
+    const workbook = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(workbook, worksheet, tabName)
+    
+    const summaryData = [
+      { '统计项': '当前标签页', '值': tabName },
+      { '统计项': '记录条数', '值': currentData.length },
+      { '统计项': '导出时间', '值': new Date().toLocaleString('zh-CN') }
+    ]
+    
+    if (activeTab.value === 'income') {
+      summaryData.push({ '统计项': '收入总额', '值': `¥${formatNumber(incomeTotal.value)}` })
+    } else if (activeTab.value === 'expense') {
+      summaryData.push({ '统计项': '支出总额', '值': `¥${formatNumber(expenseTotal.value)}` })
+    }
+    
+    const summarySheet = XLSX.utils.json_to_sheet(summaryData)
+    XLSX.utils.book_append_sheet(workbook, summarySheet, '统计信息')
+    
+    const fileName = `账单_${tabName}_${new Date().toISOString().slice(0, 10)}.xlsx`
+    
+    XLSX.writeFile(workbook, fileName)
+    
+    Message.success(`账单导出成功：${fileName}`)
+  } catch (error) {
+    console.error('导出失败:', error)
+    Message.error('账单导出失败，请重试')
+  }
 }
 
 const handleViewDetail = (row: TableRow) => {
@@ -642,8 +646,6 @@ onMounted(() => {
   align-items: center;
   padding: 20px;
   border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.3s ease;
   overflow: hidden;
 }
 
@@ -655,12 +657,6 @@ onMounted(() => {
   right: 0;
   bottom: 0;
   background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
-  pointer-events: none;
-}
-
-.stat-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
 }
 
 .stat-card.balance {
@@ -731,33 +727,6 @@ onMounted(() => {
   padding: 1px 6px;
   border-radius: 4px;
   margin-left: 4px;
-}
-
-.card-arrow {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 20px;
-  transition: transform 0.3s;
-}
-
-.stat-card:hover .card-arrow {
-  transform: translateX(4px);
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.card-animate {
-  animation: cardPulse 0.5s ease;
-}
-
-@keyframes cardPulse {
-  0% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(0.95);
-  }
-  100% {
-    transform: scale(1);
-  }
 }
 
 .action-bar {
