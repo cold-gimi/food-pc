@@ -1,4 +1,5 @@
 import { createStore } from 'vuex'
+import requestModule from './modules/request'
 
 interface Notification {
   id: number
@@ -9,6 +10,9 @@ interface Notification {
 }
 
 export default createStore({
+  modules: {
+    request: requestModule
+  },
   state: {
     user: {
       name: '管理员',
