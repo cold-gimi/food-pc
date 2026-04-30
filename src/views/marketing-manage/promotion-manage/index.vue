@@ -631,7 +631,7 @@ onMounted(() => {
 }
 
 .card-footer {
-  padding: 12px 20px;
+  padding: 15px;
   display: flex;
   justify-content: space-between;
   align-items: center;

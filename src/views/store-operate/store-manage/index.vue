@@ -61,12 +61,12 @@
         </div>
 
         <div class="card-stats">
-          <div class="stat-item">
+          <div class="stat-item table-count">
             <div class="stat-value">{{ store.tableCount }}</div>
             <div class="stat-label">桌台数</div>
           </div>
           <div class="stat-divider"></div>
-          <div class="stat-item">
+          <div class="stat-item staff-count">
             <div class="stat-value">{{ store.staffCount }}</div>
             <div class="stat-label">员工数</div>
           </div>
@@ -74,18 +74,13 @@
 
         <div class="card-footer">
           <div class="store-meta">
-            <span class="meta-item">
-              <Icon type="ios-calendar" />
-              注册时间：{{ store.createdAt }}
-            </span>
+           
           </div>
           <div class="card-actions">
-            <Button type="text" class="action-btn edit" @click="handleEdit(store)">
-              <Icon type="ios-create" />
+            <Button size="small" type="text" icon="ios-create" @click="handleEdit(store)">
               编辑
             </Button>
-            <Button type="text" class="action-btn delete" @click="handleDelete(store)">
-              <Icon type="ios-trash" />
+             <Button size="small" type="text" icon="ios-trash" @click="handleDelete(store)">
               删除
             </Button>
           </div>
@@ -441,7 +436,16 @@ onMounted(() => {
   margin: 0;
 }
 
-.store-address,
+.store-address {
+  font-size: 13px;
+  color: #7f8c8d;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
 .store-phone {
   font-size: 13px;
   color: #7f8c8d;
@@ -493,6 +497,14 @@ onMounted(() => {
   color: #7f8c8d;
 }
 
+.stat-item.table-count .stat-value {
+  color: #667eea;
+}
+
+.stat-item.staff-count .stat-value {
+  color: #13c2c2;
+}
+
 .stat-divider {
   width: 1px;
   height: 40px;
@@ -503,7 +515,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px 20px;
+  padding: 15px;
   border-top: 1px solid #f0f0f0;
 }
 

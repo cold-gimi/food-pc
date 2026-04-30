@@ -82,23 +82,14 @@
 
         <div class="card-footer">
           <div class="info-row">
-            <div class="info-item">
-              <span class="info-label">邮箱：</span>
-              <span class="info-value">{{ staff.email || '-' }}</span>
-            </div>
-          </div>
-          <div class="info-row">
-            <div class="info-item">
-              <span class="info-label">入职日期：</span>
-              <span class="info-value">{{ staff.entryDate || '-' }}</span>
-            </div>
+           
           </div>
           <div class="card-actions">
-            <Button type="text" class="action-btn edit" @click="handleEdit(staff)" title="编辑">
-              <Icon type="ios-create" size="18" />
+            <Button size="small" type="text" icon="ios-create" @click="handleEdit(store)">
+              编辑
             </Button>
-            <Button type="text" class="action-btn delete" @click="handleDelete(staff)" title="删除">
-              <Icon type="ios-trash" size="18" />
+             <Button size="small" type="text" icon="ios-trash" @click="handleDelete(store)">
+              删除
             </Button>
           </div>
         </div>
@@ -495,7 +486,7 @@ onMounted(() => {
 .staff-card {
   background: #ffffff;
   border-radius: 16px;
-  padding: 24px;
+  padding: 20px 20px 0;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   display: flex;
   flex-direction: column;
@@ -585,7 +576,7 @@ onMounted(() => {
 
 .card-footer {
   width: 100%;
-  padding-top: 16px;
+  padding: 12px 0 !important;
   border-top: 1px solid #f0f0f0;
 }
 
@@ -612,7 +603,6 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 12px;
 }
 
 .action-btn {

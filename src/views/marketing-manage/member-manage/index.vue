@@ -91,9 +91,9 @@
           </Tag>
         </template>
         <template #action="{ row }">
-          <Button type="text" size="small" @click="handleViewDetail(row)">详情</Button>
-          <Button type="text" size="small" class="edit-btn" @click="handleEdit(row)">编辑</Button>
-          <Button type="text" size="small" class="delete-btn" @click="handleDelete(row)">删除</Button>
+          <Button type="success" size="small" @click="handleViewDetail(row)">详情</Button>
+          <Button type="primary" style="margin: 0 10px;" size="small" @click="handleEdit(row)">编辑</Button>
+          <Button type="error" size="small"  @click="handleDelete(row)">删除</Button>
         </template>
       </Table>
       <div class="pagination-wrapper">

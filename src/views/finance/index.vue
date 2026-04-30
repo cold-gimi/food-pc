@@ -86,7 +86,7 @@
           @on-selection-change="handleSelectionChange"
         >
           <template #action="{ row, index }">
-            <Button type="text" size="small" @click="handleViewDetail(row)">查看明细</Button>
+            <Button type="text" size="small" @click="handleViewDetail(row)">查看</Button>
           </template>
           <template #type="{ row }">
             <Tag :color="getTypeColor(row.type)">{{ row.type }}</Tag>
@@ -358,7 +358,7 @@ const incomeColumns = [
   {
     title: '操作',
     key: 'action',
-    width: 100,
+    width: 120,
     slot: 'action',
     align: 'center',
     fixed: 'right'
@@ -434,7 +434,7 @@ const withdrawColumns = [
   {
     title: '操作',
     key: 'action',
-    width: 100,
+    width: 120,
     slot: 'action',
     align: 'center',
     fixed: 'right'
