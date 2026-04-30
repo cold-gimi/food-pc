@@ -272,31 +272,56 @@ Mock.mock(/\/api\/order\/list/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
   const page = parseInt(url.searchParams.get('page') || '1')
   const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const status = url.searchParams.get('status') || ''
+  const keyword = url.searchParams.get('keyword') || ''
+  const startDate = url.searchParams.get('startDate') || ''
+  const endDate = url.searchParams.get('endDate') || ''
 
-  const list = Mock.mock({
-    [`list|${pageSize}`]: [{
-      'id|+1': (page - 1) * pageSize + 1,
+  const baseList = Mock.mock({
+    [`list|100`]: [{
+      'id|+1': 1,
       orderNo: () => 'ORD' + Random.datetime('yyyyMMddHHmmss'),
       'totalAmount|100-5000': 1,
+      'discountAmount|0-100': 1,
+      'payAmount|100-5000': 1,
       'status|1': ['pending', 'processing', 'completed', 'cancelled', 'refunded'],
       customerName: Random.cname(),
       customerPhone: /^1[3-9]\d{9}$/,
       tableNo: Random.integer(1, 20),
+      'guestCount|1-10': 1,
+      'payType|1': ['wechat', 'alipay', 'cash', 'member'],
       'items|1-5': [{
         name: Random.ctitle(2, 10),
         quantity: Random.integer(1, 5),
         price: Random.float(10, 100, 2, 2)
       }],
+      'remark|0-1': [Random.csentence(5, 20)],
       createdAt: Random.datetime('yyyy-MM-dd HH:mm:ss')
     }]
   })
+
+  let filteredList = [...baseList.list]
+  
+  if (status) {
+    filteredList = filteredList.filter((o: any) => o.status === status)
+  }
+  
+  if (keyword) {
+    filteredList = filteredList.filter((o: any) => 
+      o.orderNo.toLowerCase().includes(keyword.toLowerCase())
+    )
+  }
+
+  const total = filteredList.length
+  const start = (page - 1) * pageSize
+  const list = filteredList.slice(start, start + pageSize)
 
   return Mock.mock({
     code: 200,
     message: '获取成功',
     data: {
-      list: list.list,
-      total: 100,
+      list,
+      total,
       page,
       pageSize
     }
@@ -874,15 +899,16 @@ Mock.mock(/\/api\/table\/\d+/, 'delete', (options) => {
 
 const mockMenuData = [
   { id: 1, path: '/dashboard', title: '首页', icon: 'ios-home', sort: 1, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
-  { id: 2, path: '/food-manage', title: '菜品管理', icon: 'ios-restaurant', sort: 2, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
-  { id: 3, path: '/category-manage', title: '分类管理', icon: 'ios-list', sort: 3, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
-  { id: 4, path: '/finance', title: '财务中心', icon: 'ios-cash', sort: 4, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
-  { id: 5, path: '/refund-manage', title: '退费管理', icon: 'ios-return-left', sort: 5, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
-  { id: 6, path: '/store-operate', title: '门店运营', icon: 'ios-storefront', sort: 6, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 14, path: '/order-manage', title: '订单管理', icon: 'ios-list-box', sort: 2, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 2, path: '/food-manage', title: '菜品管理', icon: 'ios-restaurant', sort: 3, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 3, path: '/category-manage', title: '分类管理', icon: 'ios-list', sort: 4, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 4, path: '/finance', title: '财务中心', icon: 'ios-cash', sort: 5, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 5, path: '/refund-manage', title: '退费管理', icon: 'ios-return-left', sort: 6, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 6, path: '/store-operate', title: '门店运营', icon: 'ios-storefront', sort: 7, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 7, path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home', sort: 1, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 8, path: '/store-operate/table-manage', title: '桌台管理', icon: 'ios-grid', sort: 2, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 9, path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people', sort: 3, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
-  { id: 10, path: '/marketing-manage', title: '营销管理', icon: 'ios-pricetags', sort: 7, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 10, path: '/marketing-manage', title: '营销管理', icon: 'ios-pricetags', sort: 8, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 11, path: '/marketing-manage/coupon-manage', title: '优惠券', icon: 'ios-pricetag', sort: 1, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
   { id: 12, path: '/marketing-manage/promotion-manage', title: '促销活动', icon: 'ios-pricetag', sort: 2, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
   { id: 13, path: '/marketing-manage/member-manage', title: '会员管理', icon: 'ios-people', sort: 3, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' }

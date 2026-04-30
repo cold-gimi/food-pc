@@ -6,6 +6,7 @@ import Finance from '@/views/finance/index.vue'
 import FoodManage from '@/views/food-manage/index.vue'
 import CategoryManage from '@/views/category-manage/index.vue'
 import RefundManage from '@/views/refund-manage/index.vue'
+import OrderManage from '@/views/order-manage/index.vue'
 import StoreManage from '@/views/store-operate/store-manage/index.vue'
 import TableManage from '@/views/store-operate/table-manage/index.vue'
 import StaffManage from '@/views/store-operate/staff-manage/index.vue'
@@ -31,6 +32,15 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: '首页',
           icon: 'ios-home'
+        }
+      },
+      {
+        path: 'order-manage',
+        name: 'OrderManage',
+        component: OrderManage,
+        meta: {
+          title: '订单管理',
+          icon: 'ios-list-box'
         }
       },
       {
