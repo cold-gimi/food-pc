@@ -881,7 +881,11 @@ const mockMenuData = [
   { id: 6, path: '/store-operate', title: '门店运营', icon: 'ios-storefront', sort: 6, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 7, path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home-outline', sort: 1, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 8, path: '/store-operate/table-manage', title: '桌台管理', icon: 'ios-grid', sort: 2, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
-  { id: 9, path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people', sort: 3, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' }
+  { id: 9, path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people', sort: 3, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
+  { id: 10, path: '/marketing-manage', title: '营销管理', icon: 'ios-pricetags', sort: 7, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 11, path: '/marketing-manage/coupon-manage', title: '优惠券', icon: 'ios-pricetag', sort: 1, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
+  { id: 12, path: '/marketing-manage/promotion-manage', title: '促销活动', icon: 'ios-gift', sort: 2, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
+  { id: 13, path: '/marketing-manage/member-manage', title: '会员管理', icon: 'ios-people', sort: 3, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' }
 ]
 
 let menuData = [...mockMenuData]
@@ -905,6 +909,490 @@ Mock.mock(/\/api\/menu\/tree/, 'get', () => {
     code: 200,
     message: '获取成功',
     data: tree
+  })
+})
+
+const mockCouponData = [
+  { id: 1, name: '新用户专享满减券', type: 'full_reduction', value: 50, condition: 200, totalQuantity: 1000, usedQuantity: 356, startTime: '2024-04-01 00:00:00', endTime: '2024-06-30 23:59:59', status: 1, description: '新用户专享，满200减50', createdAt: '2024-04-01 10:00:00' },
+  { id: 2, name: '会员专属8折券', type: 'discount', value: 8, condition: 0, totalQuantity: 500, usedQuantity: 123, startTime: '2024-04-01 00:00:00', endTime: '2024-05-31 23:59:59', status: 1, description: '会员专属8折优惠，无门槛', createdAt: '2024-04-02 14:00:00' },
+  { id: 3, name: '100元代金券', type: 'voucher', value: 100, condition: 0, totalQuantity: 200, usedQuantity: 198, startTime: '2024-04-01 00:00:00', endTime: '2024-04-30 23:59:59', status: 0, description: '100元代金券，无门槛使用', createdAt: '2024-03-20 09:00:00' },
+  { id: 4, name: '周末满减券', type: 'full_reduction', value: 30, condition: 150, totalQuantity: 800, usedQuantity: 234, startTime: '2024-04-20 00:00:00', endTime: '2024-05-31 23:59:59', status: 1, description: '周末专享，满150减30', createdAt: '2024-04-15 16:00:00' },
+  { id: 5, name: '生日专属券', type: 'voucher', value: 88, condition: 0, totalQuantity: 100, usedQuantity: 45, startTime: '2024-01-01 00:00:00', endTime: '2024-12-31 23:59:59', status: 1, description: '会员生日专享88元代金券', createdAt: '2024-01-01 00:00:00' }
+]
+
+let couponData = [...mockCouponData]
+
+Mock.mock(/\/api\/coupon\/stats/, 'get', () => {
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      totalIssued: couponData.reduce((sum, c) => sum + c.totalQuantity, 0),
+      totalUsed: couponData.reduce((sum, c) => sum + c.usedQuantity, 0),
+      totalDiscount: 156890.50,
+      usageRate: 65.2
+    }
+  })
+})
+
+Mock.mock(/\/api\/coupon\/list/, 'get', (options) => {
+  const url = new URL(options.url, 'http://localhost')
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+  const status = url.searchParams.get('status')
+  const type = url.searchParams.get('type') || ''
+
+  let filteredCoupons = [...couponData]
+  
+  if (keyword) {
+    filteredCoupons = filteredCoupons.filter(coupon => 
+      coupon.name.includes(keyword) || coupon.description.includes(keyword)
+    )
+  }
+  
+  if (status !== null && status !== undefined && status !== '') {
+    filteredCoupons = filteredCoupons.filter(coupon => coupon.status === parseInt(status))
+  }
+  
+  if (type) {
+    filteredCoupons = filteredCoupons.filter(coupon => coupon.type === type)
+  }
+
+  const total = filteredCoupons.length
+  const start = (page - 1) * pageSize
+  const list = filteredCoupons.slice(start, start + pageSize)
+
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      list,
+      total,
+      page,
+      pageSize
+    }
+  })
+})
+
+Mock.mock(/\/api\/coupon\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/coupon\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const coupon = couponData.find(c => c.id === id)
+
+  if (coupon) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: coupon
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '优惠券不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/coupon$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newCoupon = {
+    id: Math.max(...couponData.map(c => c.id)) + 1,
+    name: body.name || '',
+    type: body.type || 'full_reduction',
+    value: body.value || 0,
+    condition: body.condition || 0,
+    totalQuantity: body.quantity || 100,
+    usedQuantity: 0,
+    startTime: body.startTime || new Date().toISOString().replace('T', ' ').substring(0, 19),
+    endTime: body.endTime || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 19),
+    status: 1,
+    description: body.description || '',
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  couponData.push(newCoupon)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newCoupon.id }
+  })
+})
+
+Mock.mock(/\/api\/coupon\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/coupon\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = couponData.findIndex(c => c.id === id)
+
+  if (index !== -1) {
+    couponData[index] = {
+      ...couponData[index],
+      ...body,
+      id: couponData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '优惠券不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/coupon\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/coupon\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = couponData.findIndex(c => c.id === id)
+  if (index !== -1) {
+    couponData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '优惠券不存在',
+    data: null
+  })
+})
+
+const mockPromotionData = [
+  { id: 1, name: '五一劳动节大促销', type: 'discount', activityType: '限时折扣', status: 1, startTime: '2024-05-01 00:00:00', endTime: '2024-05-05 23:59:59', totalQuantity: 5000, usedQuantity: 1234, description: '五一劳动节全场8折优惠', icon: 'ios-pricetag', backgroundColor: '#ff6b6b', createdAt: '2024-04-20 10:00:00' },
+  { id: 2, name: '买一送一活动', type: 'buy_one_get_one', activityType: '买赠活动', status: 1, startTime: '2024-04-25 00:00:00', endTime: '2024-05-15 23:59:59', totalQuantity: 1000, usedQuantity: 456, description: '指定菜品买一送一', icon: 'ios-gift', backgroundColor: '#4ecdc4', createdAt: '2024-04-15 14:00:00' },
+  { id: 3, name: '满200减50', type: 'full_reduction', activityType: '满减活动', status: 0, startTime: '2024-04-01 00:00:00', endTime: '2024-04-20 23:59:59', totalQuantity: 3000, usedQuantity: 2999, description: '全场满200减50', icon: 'ios-cash', backgroundColor: '#45b7d1', createdAt: '2024-03-25 09:00:00' },
+  { id: 4, name: '会员日专属礼品', type: 'gift', activityType: '赠品活动', status: 1, startTime: '2024-04-28 00:00:00', endTime: '2024-04-28 23:59:59', totalQuantity: 500, usedQuantity: 0, description: '会员日当天消费即送精美礼品', icon: 'ios-heart', backgroundColor: '#96ceb4', createdAt: '2024-04-20 16:00:00' }
+]
+
+let promotionData = [...mockPromotionData]
+
+Mock.mock(/\/api\/promotion\/list/, 'get', (options) => {
+  const url = new URL(options.url, 'http://localhost')
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+  const status = url.searchParams.get('status')
+  const type = url.searchParams.get('type') || ''
+
+  let filteredPromotions = [...promotionData]
+  
+  if (keyword) {
+    filteredPromotions = filteredPromotions.filter(promotion => 
+      promotion.name.includes(keyword) || promotion.description.includes(keyword)
+    )
+  }
+  
+  if (status !== null && status !== undefined && status !== '') {
+    filteredPromotions = filteredPromotions.filter(promotion => promotion.status === parseInt(status))
+  }
+  
+  if (type) {
+    filteredPromotions = filteredPromotions.filter(promotion => promotion.type === type)
+  }
+
+  const total = filteredPromotions.length
+  const start = (page - 1) * pageSize
+  const list = filteredPromotions.slice(start, start + pageSize)
+
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      list,
+      total,
+      page,
+      pageSize
+    }
+  })
+})
+
+Mock.mock(/\/api\/promotion\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/promotion\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const promotion = promotionData.find(p => p.id === id)
+
+  if (promotion) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: promotion
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '活动不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/promotion$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newPromotion = {
+    id: Math.max(...promotionData.map(p => p.id)) + 1,
+    name: body.name || '',
+    type: body.type || 'discount',
+    activityType: body.activityType || '限时折扣',
+    status: 1,
+    startTime: body.startTime || new Date().toISOString().replace('T', ' ').substring(0, 19),
+    endTime: body.endTime || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().replace('T', ' ').substring(0, 19),
+    totalQuantity: body.totalQuantity || 1000,
+    usedQuantity: 0,
+    description: body.description || '',
+    icon: body.icon || 'ios-pricetag',
+    backgroundColor: body.backgroundColor || '#ff6b6b',
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  promotionData.push(newPromotion)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newPromotion.id }
+  })
+})
+
+Mock.mock(/\/api\/promotion\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/promotion\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = promotionData.findIndex(p => p.id === id)
+
+  if (index !== -1) {
+    promotionData[index] = {
+      ...promotionData[index],
+      ...body,
+      id: promotionData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '活动不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/promotion\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/promotion\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = promotionData.findIndex(p => p.id === id)
+  if (index !== -1) {
+    promotionData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '活动不存在',
+    data: null
+  })
+})
+
+const mockMemberData = [
+  { id: 1, name: '张三', phone: '13800138001', level: 'vip', balance: 2580.50, points: 12580, totalConsumption: 8560.00, orderCount: 45, status: 1, avatar: '', email: 'zhangsan@example.com', address: '北京市朝阳区', createdAt: '2023-01-15 10:00:00' },
+  { id: 2, name: '李四', phone: '13800138002', level: 'normal', balance: 0, points: 580, totalConsumption: 1250.00, orderCount: 8, status: 1, avatar: '', email: 'lisi@example.com', address: '北京市海淀区', createdAt: '2024-02-20 14:00:00' },
+  { id: 3, name: '王五', phone: '13800138003', level: 'svip', balance: 15680.00, points: 85600, totalConsumption: 125600.00, orderCount: 156, status: 1, avatar: '', email: 'wangwu@example.com', address: '北京市西城区', createdAt: '2022-06-10 09:00:00' },
+  { id: 4, name: '赵六', phone: '13800138004', level: 'normal', balance: 100.00, points: 250, totalConsumption: 850.00, orderCount: 5, status: 0, avatar: '', email: 'zhaoliu@example.com', address: '北京市东城区', createdAt: '2024-03-05 16:00:00' },
+  { id: 5, name: '钱七', phone: '13800138005', level: 'vip', balance: 3500.00, points: 25600, totalConsumption: 35600.00, orderCount: 89, status: 1, avatar: '', email: 'qianqi@example.com', address: '北京市丰台区', createdAt: '2023-08-12 11:00:00' },
+  { id: 6, name: '孙八', phone: '13800138006', level: 'normal', balance: 0, points: 120, totalConsumption: 580.00, orderCount: 3, status: 1, avatar: '', email: 'sunba@example.com', address: '北京市石景山区', createdAt: '2024-04-01 10:00:00' }
+]
+
+let memberData = [...mockMemberData]
+
+Mock.mock(/\/api\/member\/stats/, 'get', () => {
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      totalMembers: memberData.length,
+      newMembersThisMonth: 3,
+      totalConsumption: memberData.reduce((sum, m) => sum + m.totalConsumption, 0),
+      totalSavings: memberData.reduce((sum, m) => sum + m.balance, 0)
+    }
+  })
+})
+
+Mock.mock(/\/api\/member\/list/, 'get', (options) => {
+  const url = new URL(options.url, 'http://localhost')
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+  const status = url.searchParams.get('status')
+  const level = url.searchParams.get('level') || ''
+
+  let filteredMembers = [...memberData]
+  
+  if (keyword) {
+    filteredMembers = filteredMembers.filter(member => 
+      member.name.includes(keyword) || member.phone.includes(keyword)
+    )
+  }
+  
+  if (status !== null && status !== undefined && status !== '') {
+    filteredMembers = filteredMembers.filter(member => member.status === parseInt(status))
+  }
+  
+  if (level) {
+    filteredMembers = filteredMembers.filter(member => member.level === level)
+  }
+
+  const total = filteredMembers.length
+  const start = (page - 1) * pageSize
+  const list = filteredMembers.slice(start, start + pageSize)
+
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      list,
+      total,
+      page,
+      pageSize
+    }
+  })
+})
+
+Mock.mock(/\/api\/member\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/member\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const member = memberData.find(m => m.id === id)
+
+  if (member) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: member
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '会员不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/member$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newMember = {
+    id: Math.max(...memberData.map(m => m.id)) + 1,
+    name: body.name || '',
+    phone: body.phone || '',
+    level: body.level || 'normal',
+    balance: body.balance || 0,
+    points: body.points || 0,
+    totalConsumption: body.totalConsumption || 0,
+    orderCount: body.orderCount || 0,
+    status: 1,
+    avatar: body.avatar || '',
+    email: body.email || '',
+    address: body.address || '',
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  memberData.push(newMember)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newMember.id }
+  })
+})
+
+Mock.mock(/\/api\/member\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/member\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = memberData.findIndex(m => m.id === id)
+
+  if (index !== -1) {
+    memberData[index] = {
+      ...memberData[index],
+      ...body,
+      id: memberData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '会员不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/member\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/member\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = memberData.findIndex(m => m.id === id)
+  if (index !== -1) {
+    memberData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '会员不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/member\/batch-import/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const members = body.members || []
+  
+  members.forEach((member: any) => {
+    const newMember = {
+      id: Math.max(...memberData.map(m => m.id)) + 1,
+      name: member.name || '',
+      phone: member.phone || '',
+      level: member.level || 'normal',
+      balance: member.balance || 0,
+      points: member.points || 0,
+      totalConsumption: member.totalConsumption || 0,
+      orderCount: member.orderCount || 0,
+      status: 1,
+      avatar: member.avatar || '',
+      email: member.email || '',
+      address: member.address || '',
+      createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+    }
+    memberData.push(newMember)
+  })
+
+  return Mock.mock({
+    code: 200,
+    message: `批量导入成功，共导入${members.length}条数据`,
+    data: null
   })
 })
 

@@ -9,6 +9,9 @@ import RefundManage from '@/views/refund-manage/index.vue'
 import StoreManage from '@/views/store-operate/store-manage/index.vue'
 import TableManage from '@/views/store-operate/table-manage/index.vue'
 import StaffManage from '@/views/store-operate/staff-manage/index.vue'
+import CouponManage from '@/views/marketing-manage/coupon-manage/index.vue'
+import PromotionManage from '@/views/marketing-manage/promotion-manage/index.vue'
+import MemberManage from '@/views/marketing-manage/member-manage/index.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -98,6 +101,43 @@ const routes: RouteRecordRaw[] = [
             component: StaffManage,
             meta: {
               title: '员工管理',
+              icon: 'ios-people'
+            }
+          }
+        ]
+      },
+      {
+        path: 'marketing-manage',
+        redirect: '/marketing-manage/coupon-manage',
+        meta: {
+          title: '营销管理',
+          icon: 'ios-pricetags'
+        },
+        children: [
+          {
+            path: 'coupon-manage',
+            name: 'CouponManage',
+            component: CouponManage,
+            meta: {
+              title: '优惠券',
+              icon: 'ios-pricetag'
+            }
+          },
+          {
+            path: 'promotion-manage',
+            name: 'PromotionManage',
+            component: PromotionManage,
+            meta: {
+              title: '促销活动',
+              icon: 'ios-gift'
+            }
+          },
+          {
+            path: 'member-manage',
+            name: 'MemberManage',
+            component: MemberManage,
+            meta: {
+              title: '会员管理',
               icon: 'ios-people'
             }
           }

@@ -74,6 +74,8 @@
 .tag {
   position: absolute;
   top: 12px;
+  width: 60px;
+  text-align: center;
   left: 12px;
   padding: $spacing-xs $spacing-md;
   border-radius: $radius-sm;
