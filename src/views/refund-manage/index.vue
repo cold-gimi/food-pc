@@ -341,48 +341,48 @@ const columns = [
   {
     title: '订单编号',
     key: 'orderNo',
-    minWidth: 160,
+    minWidth: 140,
     slot: 'orderNo'
   },
   {
     title: '订单金额',
     key: 'orderAmount',
-    width: 120,
+    minWidth: 120,
     align: 'right',
     render: (_h: any, params: any) => `¥${formatNumber(params.row.orderAmount)}`
   },
   {
     title: '退款金额',
     key: 'refundAmount',
-    width: 140,
+    minWidth: 160,
     align: 'right',
     slot: 'refundAmount'
   },
   {
     title: '退款方式',
     key: 'refundMethod',
-    width: 100
+    minWidth: 120
   },
   {
     title: '申请人',
     key: 'applicant',
-    width: 100
+    minWidth: 90
   },
   {
     title: '申请时间',
     key: 'applyTime',
-    width: 170
+    minWidth: 150
   },
   {
     title: '状态',
     key: 'status',
-    width: 100,
+    minWidth: 90,
     slot: 'status'
   },
   {
     title: '操作',
     key: 'action',
-    width: 180,
+    width: 220,
     slot: 'action',
     align: 'center',
     fixed: 'right'
