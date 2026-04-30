@@ -5,6 +5,7 @@ import Dashboard from '@/views/dashboard/index.vue'
 import Finance from '@/views/finance/index.vue'
 import FoodManage from '@/views/food-manage/index.vue'
 import CategoryManage from '@/views/category-manage/index.vue'
+import RefundManage from '@/views/refund-manage/index.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -51,6 +52,15 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: '分类管理',
           icon: 'ios-list'
+        }
+      },
+      {
+        path: 'refund-manage',
+        name: 'RefundManage',
+        component: RefundManage,
+        meta: {
+          title: '退费管理',
+          icon: 'ios-return-left'
         }
       }
     ]

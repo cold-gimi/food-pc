@@ -131,7 +131,8 @@ const menuList = [
   { path: '/dashboard', title: '首页', icon: 'ios-home' },
   { path: '/food-manage', title: '菜品管理', icon: 'ios-restaurant' },
   { path: '/category-manage', title: '分类管理', icon: 'ios-list' },
-  { path: '/finance', title: '财务中心', icon: 'ios-cash' }
+  { path: '/finance', title: '财务中心', icon: 'ios-cash' },
+  { path: '/refund-manage', title: '退费管理', icon: 'ios-return-left' }
 ]
 
 // 面包屑
