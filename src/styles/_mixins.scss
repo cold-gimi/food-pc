@@ -1,0 +1,169 @@
+@use 'variables' as *;
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@mixin gradient-card($gradient: $primary-gradient) {
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  color: #ffffff;
+  box-shadow: $shadow-lg;
+  transition: transform $transition-normal, box-shadow $transition-normal;
+  position: relative;
+  overflow: hidden;
+  background: $gradient;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    transform: rotate(45deg);
+  }
+
+  &:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+  }
+}
+
+@mixin card-icon($size: 50px, $bg: rgba(255, 255, 255, 0.2)) {
+  width: $size;
+  height: $size;
+  border-radius: $radius-lg;
+  background: $bg;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+@mixin chart-container {
+  background: $bg-primary;
+  border-radius: $radius-lg;
+  padding: $spacing-xl;
+  box-shadow: $shadow-md;
+}
+
+@mixin list-card {
+  background: $bg-primary;
+  border-radius: $radius-lg;
+  box-shadow: $shadow-md;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+@mixin list-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: $spacing-lg $spacing-xl;
+  border-bottom: 1px solid $border-color;
+
+  .title {
+    font-size: $font-size-lg;
+    font-weight: 600;
+    color: $text-primary;
+  }
+
+  .view-all {
+    font-size: $font-size-xs;
+    color: $primary-color;
+    cursor: pointer;
+  }
+}
+
+@mixin list-card-body {
+  padding: $spacing-lg $spacing-xl;
+}
+
+@mixin transition($properties...) {
+  @each $property in $properties {
+    transition: $property $transition-normal;
+  }
+}
+
+@mixin ellipsis($lines: 1) {
+  @if $lines == 1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  } @else {
+    display: -webkit-box;
+    -webkit-line-clamp: $lines;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+@mixin custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: $bg-tertiary;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $border-light;
+    border-radius: 3px;
+
+    &:hover {
+      background: $text-placeholder;
+    }
+  }
+}
+
+@mixin button-gradient {
+  background: $primary-gradient;
+  border-color: transparent;
+  transition: all $transition-normal;
+
+  &:hover {
+    background: linear-gradient(135deg, #7a89ed 0%, #8a5bb3 100%);
+    border-color: transparent;
+  }
+}
+
+@mixin hot-rank-gradient($rank) {
+  @if $rank == 1 {
+    background: linear-gradient(135deg, #ffd700 0%, #ffb347 100%);
+  } @else if $rank == 2 {
+    background: linear-gradient(135deg, #c0c0c0 0%, #a9a9a9 100%);
+  } @else if $rank == 3 {
+    background: linear-gradient(135deg, #cd7f32 0%, #8b4513 100%);
+  } @else {
+    background: $bg-tertiary;
+  }
+  color: #ffffff;
+}
+
+@mixin todo-priority($priority) {
+  @if $priority == 'high' {
+    background: #fff1f0;
+    color: $error-color;
+  } @else if $priority == 'medium' {
+    background: #fffbe6;
+    color: $warning-color;
+  } @else if $priority == 'low' {
+    background: #f6ffed;
+    color: $success-color;
+  }
+}
