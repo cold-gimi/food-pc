@@ -1,527 +1,469 @@
 <template>
-  <Layout class="layout">
-    <Header class="layout-header">
-      <div class="layout-header-left">
-        <Button 
-          :type="isCollapsed ? 'primary' : 'default'" 
-          :icon="isCollapsed ? 'ios-menu' : 'ios-menu-outline'" 
-          class="collapse-btn"
-          @click="toggleSidebar"
-        />
-        <div class="logo">🍽️ 点餐管理系统</div>
-        <div class="breadcrumb-wrapper">
-          <Breadcrumb>
-            <BreadcrumbItem to="/dashboard">
-              <Icon type="ios-home" />
-              <span>首页</span>
-            </BreadcrumbItem>
-            <BreadcrumbItem v-if="currentPageTitle !== '首页'">
-              <Icon :type="currentPageIcon" />
-              <span>{{ currentPageTitle }}</span>
+  <div class="layout">
+    <!-- 左侧侧边栏 -->
+    <div :class="['sidebar', { collapsed: isCollapsed }]">
+      <!-- 左侧顶部标题 -->
+      <div class="sidebar-header">
+        <div class="logo">
+          <span v-if="!isCollapsed" class="title">点餐管理系统</span>
+            <Icon v-else type="ios-water" />
+        </div>
+      </div>
+      <!-- 左侧菜单 -->
+      <div class="sidebar-menu">
+        <Menu :active-name="activeMenu" theme="light" width="auto" :collapsed="isCollapsed">
+          <MenuItem v-for="item in menuList" :key="item.path" :name="item.path" :to="item.path">
+            <Icon :type="item.icon" />
+            <span>{{ item.title }}</span>
+          </MenuItem>
+        </Menu>
+      </div>
+    </div>
+
+    <!-- 右侧内容区 -->
+    <div class="main-content">
+      <!-- Header -->
+      <header class="header">
+        <!-- Header 左侧：折叠功能和面包屑 -->
+        <div class="header-left">
+          <Button type="text" @click="toggleCollapse" class="collapse-btn">
+            <Icon :type="isCollapsed ? 'ios-menu' : 'ios-menu-outline'" size="20" />
+          </Button>
+          <Breadcrumb class="breadcrumb">
+            <BreadcrumbItem v-for="(item, index) in breadcrumbs" :key="index" :to="item.path">
+              {{ item.title }}
             </BreadcrumbItem>
           </Breadcrumb>
         </div>
-        <Input
-          v-model="searchValue"
-          placeholder="搜索菜单..."
-          prefix="ios-search"
-          class="search-box"
-          @on-search="handleSearch"
-        />
-      </div>
-      <div class="layout-header-right">
-        <Select v-model="currentRestaurant" style="width: 140px" @on-change="handleRestaurantChange">
-          <Option v-for="restaurant in restaurants" :key="restaurant" :value="restaurant">
-            {{ restaurant }}
-          </Option>
-        </Select>
-        <Badge :count="notificationsCount" :offset="[-6, -4]">
-          <Button icon="ios-notifications" shape="circle" ghost @click="showNotificationModal = true" />
-        </Badge>
-        <Dropdown trigger="click">
-          <Button icon="ios-person" ghost>
-            {{ user.name }}
-            <Icon type="ios-arrow-down" />
+
+        <!-- Header 右侧：门店切换、通知、全屏、登录信息 -->
+        <div class="header-right">
+          <!-- 门店切换 -->
+          <Dropdown class="store-selector" @on-click="handleStoreChange">
+            <Button type="text">
+              <Icon type="ios-home" />
+              <span>{{ currentStore }}</span>
+              <Icon type="ios-arrow-down" />
+            </Button>
+            <template #list>
+              <DropdownMenu>
+                <DropdownItem v-for="store in storeList" :key="store.id" :name="store.id">
+                  {{ store.name }}
+                </DropdownItem>
+              </DropdownMenu>
+            </template>
+          </Dropdown>
+
+          <!-- 通知图标 -->
+          <Badge :count="notificationCount" class="notification-badge">
+            <Button type="text" @click="showNotifications">
+              <Icon type="ios-notifications" size="18" />
+            </Button>
+          </Badge>
+
+          <!-- 全屏图标 -->
+          <Button type="text" @click="toggleFullscreen" class="fullscreen-btn">
+            <Icon :type="isFullscreen ? 'ios-contract' : 'ios-expand'" size="18" />
           </Button>
-          <DropdownMenu slot="list">
-            <DropdownItem icon="ios-person" @click="showProfileModal = true">
-              个人信息
-            </DropdownItem>
-            <DropdownItem icon="ios-settings" @click="showLayoutSetting = true">
-              布局设置
-            </DropdownItem>
-            <DropdownItem divided icon="ios-log-out" @click="handleLogout">
-              退出登录
-            </DropdownItem>
-          </DropdownMenu>
-        </Dropdown>
-      </div>
-    </Header>
-    <Modal
-      v-model="showNotificationModal"
-      title="通知中心"
-      width="500"
-      :scrollable="true"
-    >
-      <div class="notification-list">
-        <div
-          v-for="notification in notificationList"
-          :key="notification.id"
-          class="notification-item"
-          :class="{ 'unread': !notification.read }"
-        >
-          <div class="notification-title">{{ notification.title }}</div>
-          <div class="notification-content">{{ notification.content }}</div>
-          <div class="notification-time">{{ notification.time }}</div>
+
+          <!-- 登录信息 -->
+          <Dropdown class="user-dropdown" @on-click="handleUserAction">
+            <Button type="text">
+              <Avatar icon="ios-person" size="small" />
+              <span class="username">{{ username }}</span>
+              <Icon type="ios-arrow-down" />
+            </Button>
+            <template #list>
+              <DropdownMenu>
+                <DropdownItem name="profile">个人中心</DropdownItem>
+                <DropdownItem name="settings">系统设置</DropdownItem>
+                <DropdownItem divided name="logout">退出登录</DropdownItem>
+              </DropdownMenu>
+            </template>
+          </Dropdown>
         </div>
-        <div v-if="notificationList.length === 0" class="notification-empty">
-          暂无通知
-        </div>
-      </div>
-    </Modal>
-    <Modal
-      v-model="showProfileModal"
-      title="个人信息"
-      width="400"
-    >
-      <div class="profile-info">
-        <div class="profile-item">
-          <span class="profile-label">用户名：</span>
-          <span class="profile-value">{{ user.name }}</span>
-        </div>
-        <div class="profile-item">
-          <span class="profile-label">角色：</span>
-          <span class="profile-value">{{ user.role === 'admin' ? '管理员' : '普通用户' }}</span>
-        </div>
-      </div>
-    </Modal>
-    <Modal
-      v-model="showLayoutSetting"
-      title="布局设置"
-      width="400"
-    >
-      <div class="layout-setting">
-        <div class="setting-item">
-          <div class="setting-label">侧边栏宽度：</div>
-          <div class="setting-control">
-            <Slider v-model="sidebarWidth" :min="180" :max="300" :step="10" />
-            <span class="slider-value">{{ sidebarWidth }}px</span>
-          </div>
-        </div>
-        <div class="setting-item">
-          <div class="setting-label">主题颜色：</div>
-          <div class="setting-control">
-            <RadioGroup v-model="themeColor">
-              <Radio label="#667eea">蓝色主题</Radio>
-              <Radio label="#f56565">红色主题</Radio>
-              <Radio label="#48bb78">绿色主题</Radio>
-            </RadioGroup>
-          </div>
-        </div>
-      </div>
-      <div slot="footer">
-        <Button @click="handleResetLayout">重置默认</Button>
-        <Button type="primary" @click="handleSaveLayout">保存设置</Button>
-      </div>
-    </Modal>
-    <Layout>
-      <Sider 
-        :width="isCollapsed ? 64 : sidebarWidth" 
-        :collapsed-width="64"
-        :collapsed="isCollapsed"
-        class="sidebar"
-        :class="{ 'sidebar-collapsed': isCollapsed }"
-      >
-        <Menu
-          :active-name="activeMenu"
-          :open-names="['dashboard']"
-          theme="light"
-          :width="isCollapsed ? 64 : sidebarWidth"
-          :collapsed="isCollapsed"
-          @on-select="handleMenuSelect"
-        >
-          <MenuItem name="dashboard" to="/dashboard">
-            <Icon type="ios-home" />
-            <span v-show="!isCollapsed">首页</span>
-          </MenuItem>
-          <MenuItem name="finance" to="/finance">
-            <Icon type="ios-cash" />
-            <span v-show="!isCollapsed">财务中心</span>
-          </MenuItem>
-          <MenuItem name="food-manage" to="/food-manage">
-            <Icon type="ios-restaurant" />
-            <span v-show="!isCollapsed">菜品管理</span>
-          </MenuItem>
-          <MenuItem name="category-manage" to="/category-manage">
-            <Icon type="ios-list" />
-            <span v-show="!isCollapsed">分类管理</span>
-          </MenuItem>
-        </Menu>
-      </Sider>
-      <Content class="layout-content">
+      </header>
+
+      <!-- 内容容器 -->
+      <div class="content-container">
         <router-view />
-      </Content>
-    </Layout>
-  </Layout>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useStore } from 'vuex'
+import { useRoute, useRouter, type RouteRecordNormalized } from 'vue-router'
 import { Message, Modal } from 'view-ui-plus'
-
-interface Notification {
-  id: number
-  title: string
-  content: string
-  time: string
-  read: boolean
-}
 
 const route = useRoute()
 const router = useRouter()
-const store = useStore()
 
-const searchValue = ref('')
-const activeMenu = ref(route.path)
-const showNotificationModal = ref(false)
-const showProfileModal = ref(false)
-const showLayoutSetting = ref(false)
-const sidebarWidth = ref(200)
-const themeColor = ref('#667eea')
+// 菜单折叠状态
 const isCollapsed = ref(false)
 
-const user = computed(() => store.state.user)
-const currentRestaurant = computed({
-  get: () => store.state.currentRestaurant,
-  set: (val) => store.commit('SET_RESTAURANT', val)
-})
-const restaurants = computed(() => store.state.restaurants)
-const notificationList = computed(() => store.state.notificationList || [])
-const notificationsCount = computed(() => {
-  return notificationList.value.filter((n: Notification) => !n.read).length
-})
+// 全屏状态
+const isFullscreen = ref(false)
 
-const currentPageTitle = computed(() => {
-  const pathMap: Record<string, string> = {
-    '/dashboard': '首页',
-    '/finance': '财务中心',
-    '/food-manage': '菜品管理',
-    '/category-manage': '分类管理'
+// 当前选中的菜单
+const activeMenu = computed(() => route.path)
+
+// 用户名
+const username = ref('管理员')
+
+// 通知数量
+const notificationCount = ref(5)
+
+// 当前门店
+const currentStore = ref('总店')
+
+// 门店列表
+const storeList = [
+  { id: 1, name: '总店' },
+  { id: 2, name: '分店一' },
+  { id: 3, name: '分店二' },
+  { id: 4, name: '分店三' }
+]
+
+// 菜单列表
+const menuList = [
+  { path: '/dashboard', title: '首页', icon: 'ios-home' },
+  { path: '/food-manage', title: '菜品管理', icon: 'ios-restaurant' },
+  { path: '/category-manage', title: '分类管理', icon: 'ios-list' },
+  { path: '/finance', title: '财务中心', icon: 'ios-cash' }
+]
+
+// 面包屑
+const breadcrumbs = computed(() => {
+  const matched = route.matched
+  const result: { title: string; path: string }[] = []
+
+  matched.forEach((record: RouteRecordNormalized, index: number) => {
+    // 获取路由的 meta 标题
+    const title = record.meta?.title as string
+    if (title) {
+      result.push({
+        title,
+        path: index === matched.length - 1 ? '' : record.path
+      })
+    }
+  })
+
+  // 如果没有匹配到任何面包屑，默认显示首页
+  if (result.length === 0) {
+    result.push({ title: '首页', path: '' })
   }
-  return pathMap[route.path] || '首页'
+
+  return result
 })
 
-const currentPageIcon = computed(() => {
-  const pathMap: Record<string, string> = {
-    '/dashboard': 'ios-home',
-    '/finance': 'ios-cash',
-    '/food-manage': 'ios-restaurant',
-    '/category-manage': 'ios-list'
-  }
-  return pathMap[route.path] || 'ios-home'
-})
-
-const toggleSidebar = () => {
+// 切换菜单折叠
+const toggleCollapse = () => {
   isCollapsed.value = !isCollapsed.value
 }
 
-const handleSearch = () => {
-  if (searchValue.value) {
-    Message.info(`搜索: ${searchValue.value}`)
+// 切换全屏
+const toggleFullscreen = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen()
+    isFullscreen.value = true
+  } else {
+    document.exitFullscreen()
+    isFullscreen.value = false
   }
 }
 
-const handleRestaurantChange = (value: string) => {
-  store.dispatch('switchRestaurant', value)
-  Message.success(`已切换到: ${value}`)
+// 显示通知
+const showNotifications = () => {
+  Message.info('您有 5 条新消息')
 }
 
-const handleMenuSelect = (name: string) => {
-  activeMenu.value = name
-}
-
-const handleLogout = () => {
-  Modal.confirm({
-    title: '确认退出',
-    content: '确定要退出登录吗？',
-    onOk: () => {
-      store.dispatch('logout')
-      router.push('/login')
-      Message.success('已退出登录')
-    }
-  })
-}
-
-const handleSaveLayout = () => {
-  localStorage.setItem('sidebarWidth', String(sidebarWidth.value))
-  localStorage.setItem('themeColor', themeColor.value)
-  showLayoutSetting.value = false
-  Message.success('布局设置已保存')
-}
-
-const handleResetLayout = () => {
-  sidebarWidth.value = 200
-  themeColor.value = '#667eea'
-  localStorage.removeItem('sidebarWidth')
-  localStorage.removeItem('themeColor')
-  Message.info('已恢复默认设置')
-}
-
-watch(showNotificationModal, (val) => {
-  if (val) {
-    store.commit('MARK_NOTIFICATIONS_READ')
+// 切换门店
+const handleStoreChange = (storeId: number) => {
+  const store = storeList.find(s => s.id === storeId)
+  if (store) {
+    currentStore.value = store.name
+    Message.success(`已切换到：${store.name}`)
   }
+}
+
+// 用户操作
+const handleUserAction = (action: string) => {
+  switch (action) {
+    case 'profile':
+      Message.info('进入个人中心')
+      break
+    case 'settings':
+      Message.info('进入系统设置')
+      break
+    case 'logout':
+      Modal.confirm({
+        title: '确认退出',
+        content: '确定要退出登录吗？',
+        onOk: () => {
+          localStorage.removeItem('isLoggedIn')
+          router.push('/login')
+          Message.success('已退出登录')
+        }
+      })
+      break
+  }
+}
+
+// 监听全屏变化
+watch(() => document.fullscreenElement, (val: Element | null) => {
+  isFullscreen.value = !!val
 })
 </script>
 
 <style scoped>
 .layout {
+  display: flex;
   height: 100vh;
+  width: 100vw;
+  overflow: hidden;
 }
 
-.ivu-layout-header {
+/* 左侧侧边栏 */
+.sidebar {
+  width: 200px;
+  height: 100%;
+  background: #ffffff;
+  transition: width 0.3s;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+}
+
+.sidebar.collapsed {
+  width: 64px;
+}
+
+/* 侧边栏头部 */
+.sidebar-header {
   height: 64px;
-  line-height: 64px;
-  padding: 0 !important;
-}
-
-.layout-header-left {
   display: flex;
   align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #e8eaed;
+  flex-shrink: 0;
 }
 
 .logo {
-  font-size: 18px;
-  font-weight: bold;
-  margin-right: 20px;
-  display: flex;
-  align-items: center;
-  height: 64px;
-}
-
-.ivu-btn-ghost {
-  border-color: #e8eaed;
-  color: #666;
-}
-
-.ivu-btn-ghost:hover {
-  border-color: #667eea;
-  color: #667eea;
-}
-
-.ivu-menu-light {
-  border-right: none;
-}
-
-.ivu-menu-item-active {
-  background: #f0f5ff !important;
-  color: #667eea !important;
-  border-right: 3px solid #667eea;
-}
-
-.ivu-menu-item:hover {
-  background: #f0f5ff !important;
-}
-
-.notification-list {
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.notification-item {
-  padding: 12px 16px;
-  border-bottom: 1px solid #f0f0f0;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.notification-item:hover {
-  background: #fafafa;
-}
-
-.notification-item.unread {
-  background: #f0f5ff;
-}
-
-.notification-item.unread .notification-title::before {
-  content: '';
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  background: #ff4d4f;
-  border-radius: 50%;
-  margin-right: 8px;
-}
-
-.notification-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #333;
-  margin-bottom: 4px;
-}
-
-.notification-content {
-  font-size: 13px;
-  color: #666;
-  margin-bottom: 4px;
-  line-height: 1.5;
-}
-
-.notification-time {
-  font-size: 12px;
-  color: #999;
-}
-
-.notification-empty {
-  text-align: center;
-  padding: 40px;
-  color: #999;
-}
-
-.profile-info {
-  padding: 20px 0;
-}
-
-.profile-item {
-  margin-bottom: 16px;
-  font-size: 14px;
-}
-
-.profile-label {
-  color: #666;
-  margin-right: 8px;
-}
-
-.profile-value {
-  color: #333;
-  font-weight: 500;
-}
-
-.layout-setting {
-  padding: 10px 0;
-}
-
-.setting-item {
-  margin-bottom: 24px;
-}
-
-.setting-label {
-  font-size: 14px;
-  color: #333;
-  margin-bottom: 12px;
-  font-weight: 500;
-}
-
-.setting-control {
   display: flex;
   align-items: center;
   gap: 12px;
+  color: #333;
+  padding: 0 16px;
 }
 
-.slider-value {
-  min-width: 60px;
-  text-align: center;
-  font-size: 14px;
-  color: #666;
+.logo :deep(.ivu-icon) {
+  color: #2d8cf0;
+  flex-shrink: 0;
 }
 
-:deep(.ivu-radio-wrapper) {
-  display: block;
-  margin-bottom: 8px;
-  height: 28px;
-  line-height: 28px;
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  color: #333;
+}
+
+.sidebar.collapsed .title {
+  display: none;
+}
+
+/* 侧边栏菜单 */
+.sidebar-menu {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.sidebar-menu :deep(.ivu-menu) {
+  background: transparent;
+}
+
+.sidebar-menu :deep(.ivu-menu-item) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sidebar-menu :deep(.ivu-menu-light.ivu-menu-vertical .ivu-menu-item-active:not(.ivu-menu-submenu)) {
+  background: #e6f7ff;
+  color: #2d8cf0;
+  border-right: 3px solid #2d8cf0;
+}
+
+.sidebar-menu :deep(.ivu-menu-light.ivu-menu-vertical .ivu-menu-item:hover) {
+  background: #f5f5f5;
+}
+
+.sidebar-menu :deep(.ivu-menu-item span) {
+  white-space: nowrap;
+}
+
+.sidebar.collapsed .sidebar-menu :deep(.ivu-menu-item span) {
+  display: none;
+}
+
+/* 右侧内容区 */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #f5f7f9;
+}
+
+/* Header */
+.header {
+  height: 64px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+/* Header 左侧 */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .collapse-btn {
-  margin-right: 16px;
+  padding: 0;
   width: 36px;
   height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 8px;
+  transition: all 0.3s;
+  color: #fff;
+}
+
+.collapse-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  transform: scale(1.05);
+}
+
+.breadcrumb {
+  font-size: 14px;
+}
+
+.breadcrumb :deep(.ivu-breadcrumb-item-link) {
+  color: rgba(255, 255, 255, 0.8);
+  transition: color 0.3s;
+}
+
+.breadcrumb :deep(.ivu-breadcrumb-item-link:hover) {
+  color: #fff;
+}
+
+.breadcrumb :deep(.ivu-breadcrumb-item-separator) {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.breadcrumb :deep(.ivu-breadcrumb-item:last-child .ivu-breadcrumb-item-link) {
+  color: #fff;
+  font-weight: 500;
+}
+
+/* Header 右侧 */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ivu-btn {
+  margin-left: 10px;
+}
+.store-selector :deep(.ivu-btn) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px 12px;
   border-radius: 6px;
   transition: all 0.3s;
 }
 
-.collapse-btn:hover {
-  background: #f0f5ff;
+.store-selector :deep(.ivu-btn) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
 }
 
-.breadcrumb-wrapper {
-  margin-right: 20px;
+.notification-badge {
+  margin: 0 4px;
 }
 
-.breadcrumb-wrapper :deep(.ivu-breadcrumb) {
+.notification-badge :deep(.ivu-btn) {
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: all 0.3s;
+}
+
+.notification-badge :deep(.ivu-btn) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.notification-badge :deep(.ivu-badge-count) {
+  top: 2px;
+  right: 2px;
+  box-shadow: 0 0 0 2px #667eea;
+}
+
+.fullscreen-btn {
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: all 0.3s;
+}
+
+.fullscreen-btn {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.user-dropdown :deep(.ivu-btn) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px;
+  border-radius: 20px;
+  transition: all 0.3s;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.user-dropdown :deep(.ivu-btn) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.user-dropdown :deep(.ivu-avatar) {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.username {
   font-size: 14px;
-}
-
-.breadcrumb-wrapper :deep(.ivu-breadcrumb-item) {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.breadcrumb-wrapper :deep(.ivu-breadcrumb-item a) {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: #667eea;
-}
-
-.breadcrumb-wrapper :deep(.ivu-breadcrumb-item:last-child) {
-  color: #333;
   font-weight: 500;
 }
 
-.breadcrumb-wrapper :deep(.ivu-breadcrumb-item-separator) {
-  margin: 0 8px;
-  color: #999;
-}
-
-.sidebar {
-  transition: width 0.3s ease;
-}
-
-.sidebar-collapsed {
-  width: 64px !important;
-  min-width: 64px !important;
-  max-width: 64px !important;
-  flex: 0 0 64px !important;
-}
-
-.sidebar-collapsed :deep(.ivu-menu) {
-  width: 64px !important;
-}
-
-.sidebar-collapsed :deep(.ivu-menu-item) {
-  padding: 0 !important;
-  justify-content: center;
-  text-align: center;
-}
-
-.sidebar-collapsed :deep(.ivu-menu-item .ivu-icon) {
-  margin-right: 0 !important;
-  font-size: 18px;
-}
-
-.sidebar-collapsed :deep(.ivu-menu-item-active) {
-  border-right: none !important;
-  border-left: 3px solid #667eea;
-}
-
-.layout-header-left {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-
-.layout-header-left .logo {
-  margin-right: 20px;
-}
-
-.layout-header-left .breadcrumb-wrapper {
-  margin-right: 20px;
+/* 内容容器 */
+.content-container {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
 }
 </style>

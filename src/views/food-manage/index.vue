@@ -608,7 +608,6 @@ const handlePageSizeChange = (size: number) => {
 <style scoped>
 .food-manage {
   width: 100%;
-  padding: 20px;
 }
 
 .search-section {
@@ -774,7 +773,7 @@ const handlePageSizeChange = (size: number) => {
 
 .pagination-container {
   display: flex;
-  justify-content: center;
+  justify-content: end;
   padding: 20px 0;
 }
 

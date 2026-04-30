@@ -46,19 +46,18 @@
           </div>
         </template>
       </Table>
-    </div>
-
-    <div class="pagination-container">
-      <Page
-        :total="total"
-        :page-size="pageSize"
-        :current="currentPage"
-        show-total
-        show-elevator
-        show-sizer
-        @on-change="handlePageChange"
-        @on-page-size-change="handlePageSizeChange"
-      />
+      <div class="pagination-container">
+        <Page
+          :total="total"
+          :page-size="pageSize"
+          :current="currentPage"
+          show-total
+          show-elevator
+          show-sizer
+          @on-change="handlePageChange"
+          @on-page-size-change="handlePageSizeChange"
+        />
+      </div>
     </div>
 
     <Modal
@@ -196,7 +195,7 @@ const columns = [
   {
     title: '排序',
     key: 'sort',
-    minWidth: 80,
+    width: 120,
     align: 'center',
     slot: 'sort'
   },
@@ -217,14 +216,14 @@ const columns = [
   {
     title: '状态',
     key: 'status',
-    width: 100,
+    minWidth: 100,
     align: 'center',
     slot: 'status'
   },
   {
     title: '创建时间',
     key: 'createTime',
-    width: 180
+    minWidth: 180
   },
   {
     title: '操作',
@@ -374,7 +373,6 @@ const handleSortChange = (row: CategoryItem) => {
 <style scoped>
 .category-manage {
   width: 100%;
-  padding: 20px;
 }
 
 .table-section {
@@ -436,8 +434,7 @@ const handleSortChange = (row: CategoryItem) => {
 
 .pagination-container {
   display: flex;
-  justify-content: center;
-  padding: 20px 0;
+  justify-content: end;
   margin-top: 20px;
 }
 

@@ -165,12 +165,10 @@ html, body, #app {
 
 .sidebar {
   background: #fff;
-  border-right: 1px solid #f0f0f0;
 }
 
 .layout-content {
   background: #f5f7fa;
-  padding: 20px;
   overflow-y: auto;
 }
 
@@ -391,4 +389,7 @@ html, body, #app {
 .todo-priority.low {
   background: #f6ffed;
   color: #52c41a;
+}
+.ivu-menu-vertical.ivu-menu-light:after {
+  display: none !important;
 }
