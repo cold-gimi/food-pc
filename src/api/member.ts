@@ -36,6 +36,9 @@ export interface MemberStats {
   newMembersThisMonth: number
   totalConsumption: number
   totalSavings: number
+  normalMembers: number
+  vipMembers: number
+  svipMembers: number
 }
 
 export function getMemberList(params?: MemberListParams) {

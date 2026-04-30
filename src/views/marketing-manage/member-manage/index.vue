@@ -67,6 +67,7 @@
           @click="handleTabChange(tab.value)"
         >
           <span class="tab-name">{{ tab.label }}</span>
+          <span class="tab-count">{{ tab.count }}</span>
           <div v-if="activeTab === tab.value" class="tab-indicator"></div>
         </div>
       </div>
@@ -302,6 +303,7 @@ interface SearchForm {
 interface TabItem {
   label: string
   value: string
+  count: number
 }
 
 const tableLoading = ref(false)
@@ -378,16 +380,25 @@ const formRules = {
   ]
 }
 
+const memberLevelCounts = reactive({
+  all: 0,
+  normal: 0,
+  vip: 0,
+  svip: 0
+})
+
 const tabList = computed<TabItem[]>(() => [
-  { label: '全部', value: 'all' },
-  { label: '普通会员', value: 'normal' },
-  { label: 'VIP会员', value: 'vip' }
+  { label: '全部', value: 'all', count: memberLevelCounts.all },
+  { label: '普通会员', value: 'normal', count: memberLevelCounts.normal },
+  { label: 'VIP会员', value: 'vip', count: memberLevelCounts.vip },
+  { label: 'SVIP会员', value: 'svip', count: memberLevelCounts.svip }
 ])
 
 const columns = [
   {
     title: '序号',
     key: 'index',
+    minWidth: 70,
     width: 70,
     align: 'center',
     render: (_h: any, params: any) => (params.index + 1)
@@ -395,57 +406,58 @@ const columns = [
   {
     title: '会员姓名',
     key: 'name',
-    minWidth: 100
+    minWidth: 130,
   },
   {
     title: '手机号码',
     key: 'phone',
-    width: 130
+    minWidth: 130,
   },
   {
     title: '会员等级',
     key: 'level',
-    width: 100,
+    minWidth: 100,
     align: 'center',
     slot: 'level'
   },
   {
     title: '账户余额',
     key: 'balance',
-    width: 120,
+    minWidth: 120,
     align: 'right',
     render: (_h: any, params: any) => `¥${params.row.balance.toFixed(2)}`
   },
   {
     title: '会员积分',
     key: 'points',
-    width: 100,
+    minWidth: 100,
     align: 'right'
   },
   {
     title: '累计消费',
     key: 'totalConsumption',
-    width: 120,
+    minWidth: 120,
     align: 'right',
     render: (_h: any, params: any) => `¥${params.row.totalConsumption.toFixed(2)}`
   },
   {
     title: '订单数量',
     key: 'orderCount',
-    width: 80,
+    minWidth: 100,
     align: 'center'
   },
   {
     title: '状态',
     key: 'status',
-    width: 80,
+    minWidth: 80,
     align: 'center',
     slot: 'status'
   },
   {
     title: '操作',
     key: 'action',
-    width: 180,
+    minWidth: 200,
+    width: 200,
     align: 'center',
     fixed: 'right',
     slot: 'action'
@@ -487,6 +499,10 @@ const loadMemberStats = async () => {
       memberStats.newMembersThisMonth = res.data.newMembersThisMonth
       memberStats.totalConsumption = res.data.totalConsumption
       memberStats.totalSavings = res.data.totalSavings
+      memberLevelCounts.all = res.data.totalMembers
+      memberLevelCounts.normal = res.data.normalMembers || 0
+      memberLevelCounts.vip = res.data.vipMembers || 0
+      memberLevelCounts.svip = res.data.svipMembers || 0
     }
   } catch (error) {
     console.error('加载统计数据失败:', error)
@@ -788,6 +804,20 @@ onMounted(() => {
   height: 3px;
   background: #2d8cf0;
   border-radius: 3px 3px 0 0;
+}
+
+.tab-count {
+  background: #f0f0f0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #666;
+  margin-left: 6px;
+
+  .tab-item.active & {
+    background: #2d8cf0;
+    color: #fff;
+  }
 }
 
 .table-section {

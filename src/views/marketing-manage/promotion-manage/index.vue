@@ -46,7 +46,7 @@
     </div>
 
     <div class="promotion-list">
-      <div v-for="promotion in promotionList" :key="promotion.id" class="promotion-card">
+      <div v-for="promotion in promotionList" :key="promotion.id" class="promotion-card" @click="handleViewDetail(promotion)">
         <div class="card-header" :style="{ backgroundColor: promotion.backgroundColor }">
           <div class="card-icon">
             <Icon :type="promotion.icon" :size="40" />
@@ -79,9 +79,8 @@
           <div class="promotion-count">
             <span>已发放 <strong>{{ promotion.usedQuantity }}</strong> / 总量 <strong>{{ promotion.totalQuantity }}</strong></span>
           </div>
-          <div class="promotion-actions">
+          <div class="promotion-actions" @click.stop>
             <Button size="small" icon="ios-create" @click="handleEdit(promotion)">编辑</Button>
-            <Button size="small" icon="ios-eye" @click="handleViewDetail(promotion)">详情</Button>
             <Button
               :type="promotion.status === 1 ? 'default' : 'success'"
               size="small"
@@ -89,6 +88,14 @@
               @click="handleToggleStatus(promotion)"
             >
               {{ promotion.status === 1 ? '结束' : '开启' }}
+            </Button>
+            <Button
+              type="error"
+              size="small"
+              icon="ios-trash"
+              @click="handleDelete(promotion)"
+            >
+              删除
             </Button>
           </div>
         </div>
@@ -220,6 +227,7 @@ import {
   getPromotionList,
   createPromotion,
   updatePromotion,
+  deletePromotion,
   type PromotionItem
 } from '@/api/promotion'
 
@@ -451,6 +459,27 @@ const handleToggleStatus = (row: PromotionItem) => {
       Message.error('操作失败')
       item.status = item.status === 1 ? 0 : 1
       console.error('更新状态失败:', error)
+    }
+  })
+}
+
+const handleDelete = (row: PromotionItem) => {
+  Modal.confirm({
+    title: '删除确认',
+    content: `确定要删除促销活动【${row.name}】吗？删除后无法恢复。`,
+    onOk: async () => {
+      try {
+        const res = await deletePromotion(row.id)
+        if (res.code === 200) {
+          Message.success('删除成功')
+          loadPromotionList()
+        } else {
+          Message.error(res.message || '删除失败')
+        }
+      } catch (error: any) {
+        Message.error(error.message || '删除失败')
+        console.error('删除促销活动失败:', error)
+      }
     }
   })
 }

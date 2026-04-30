@@ -1228,7 +1228,10 @@ Mock.mock(/\/api\/member\/stats/, 'get', () => {
       totalMembers: memberData.length,
       newMembersThisMonth: 3,
       totalConsumption: memberData.reduce((sum, m) => sum + m.totalConsumption, 0),
-      totalSavings: memberData.reduce((sum, m) => sum + m.balance, 0)
+      totalSavings: memberData.reduce((sum, m) => sum + m.balance, 0),
+      normalMembers: memberData.filter(m => m.level === 'normal').length,
+      vipMembers: memberData.filter(m => m.level === 'vip').length,
+      svipMembers: memberData.filter(m => m.level === 'svip').length
     }
   })
 })

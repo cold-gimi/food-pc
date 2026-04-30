@@ -67,7 +67,7 @@
     </div>
 
     <div class="coupon-list">
-      <div v-for="coupon in couponList" :key="coupon.id" class="coupon-card">
+      <div v-for="coupon in couponList" :key="coupon.id" class="coupon-card" @click="handleViewDetail(coupon)">
         <div class="coupon-header" :class="coupon.type">
           <div class="coupon-value">
             <span v-if="coupon.type === 'full_reduction'" class="currency">¥</span>
@@ -100,9 +100,8 @@
           <div class="coupon-count">
             <span>已发放 <strong>{{ coupon.usedQuantity }}</strong> / 总量 <strong>{{ coupon.totalQuantity }}</strong></span>
           </div>
-          <div class="coupon-actions">
+          <div class="coupon-actions" @click.stop>
             <Button size="small" icon="ios-create" @click="handleEdit(coupon)">编辑</Button>
-            <Button size="small" icon="ios-eye" @click="handleViewDetail(coupon)">详情</Button>
             <Button
               :type="coupon.status === 1 ? 'default' : 'success'"
               size="small"
@@ -110,6 +109,14 @@
               @click="handleToggleStatus(coupon)"
             >
               {{ coupon.status === 1 ? '停用' : '启用' }}
+            </Button>
+            <Button
+              type="error"
+              size="small"
+              icon="ios-trash"
+              @click="handleDelete(coupon)"
+            >
+              删除
             </Button>
           </div>
         </div>
@@ -245,6 +252,7 @@ import {
   getCouponStats,
   createCoupon,
   updateCoupon,
+  deleteCoupon,
   type CouponItem,
   type CouponStats
 } from '@/api/coupon'
@@ -488,6 +496,28 @@ const handleToggleStatus = (row: CouponItem) => {
       Message.error('操作失败')
       item.status = item.status === 1 ? 0 : 1
       console.error('更新状态失败:', error)
+    }
+  })
+}
+
+const handleDelete = (row: CouponItem) => {
+  Modal.confirm({
+    title: '删除确认',
+    content: `确定要删除优惠券【${row.name}】吗？删除后无法恢复。`,
+    onOk: async () => {
+      try {
+        const res = await deleteCoupon(row.id)
+        if (res.code === 200) {
+          Message.success('删除成功')
+          loadCouponList()
+          loadCouponStats()
+        } else {
+          Message.error(res.message || '删除失败')
+        }
+      } catch (error: any) {
+        Message.error(error.message || '删除失败')
+        console.error('删除优惠券失败:', error)
+      }
     }
   })
 }
