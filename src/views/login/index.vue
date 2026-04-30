@@ -84,20 +84,3 @@ const handleLogin = () => {
   })
 }
 </script>
-
-<style scoped>
-.ivu-input-prefix {
-  font-size: 18px;
-  color: #999;
-}
-
-.ivu-btn-primary {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-color: transparent;
-}
-
-.ivu-btn-primary:hover {
-  background: linear-gradient(135deg, #7a89ed 0%, #8a5bb3 100%);
-  border-color: transparent;
-}
-</style>
