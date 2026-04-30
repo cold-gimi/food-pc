@@ -1,0 +1,258 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.food-manage {
+  width: 100%;
+}
+
+.search-section {
+  background: $bg-primary;
+  padding: $spacing-xl;
+  border-radius: $radius-md;
+  margin-bottom: $spacing-xl;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.search-form {
+  margin-bottom: $spacing-lg;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.form-label {
+  font-size: $font-size-sm;
+  color: $text-secondary;
+}
+
+.search-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: $spacing-md;
+}
+
+.food-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: $spacing-xl;
+}
+
+.food-card {
+  background: $bg-primary;
+  border-radius: $radius-lg;
+  overflow: hidden;
+  box-shadow: $shadow-md;
+  transition: all $transition-normal ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.card-image {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform $transition-normal ease;
+  }
+
+  .food-card:hover & img {
+    transform: scale(1.05);
+  }
+}
+
+.tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: $spacing-xs $spacing-md;
+  border-radius: $radius-sm;
+  font-size: $font-size-xs;
+  font-weight: 500;
+  color: #fff;
+
+  &.hot {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+  }
+
+  &.new {
+    background: linear-gradient(135deg, #4ecdc4, #44a08d);
+  }
+}
+
+.card-content {
+  padding: $spacing-lg;
+}
+
+.food-name {
+  font-size: $font-size-lg;
+  font-weight: 600;
+  color: $text-primary;
+  margin-bottom: $spacing-sm;
+  @include ellipsis;
+}
+
+.food-desc {
+  font-size: 13px;
+  color: $text-secondary;
+  margin-bottom: $spacing-md;
+  @include ellipsis(2);
+}
+
+.food-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.food-emojis {
+  display: flex;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.card-footer {
+  @include flex-between;
+  padding: $spacing-md $spacing-lg;
+  border-top: 1px solid $border-color;
+}
+
+.food-price {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.price-symbol {
+  font-size: $font-size-sm;
+  color: #ff6b6b;
+  font-weight: 500;
+}
+
+.price-value {
+  font-size: 20px;
+  color: #ff6b6b;
+  font-weight: 700;
+}
+
+.original-price {
+  font-size: $font-size-xs;
+  color: $text-placeholder;
+  text-decoration: line-through;
+  margin-left: 4px;
+}
+
+.food-actions {
+  display: flex;
+  gap: $spacing-sm;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: end;
+  padding: $spacing-xl 0;
+}
+
+.image-upload {
+  display: flex;
+  gap: 20px;
+}
+
+.image-preview {
+  position: relative;
+  width: 150px;
+  height: 120px;
+  border-radius: $radius-md;
+  overflow: hidden;
+  border: 1px dashed $border-light;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.image-actions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.6);
+  padding: $spacing-sm;
+  @include flex-center;
+}
+
+.image-placeholder {
+  position: relative;
+  width: 150px;
+  height: 120px;
+  border: 1px dashed $border-light;
+  border-radius: $radius-md;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color $transition-normal;
+  color: $text-placeholder;
+
+  &:hover {
+    border-color: $primary-color;
+    color: $primary-color;
+  }
+
+  div {
+    font-size: $font-size-xs;
+    margin-top: $spacing-sm;
+  }
+}
+
+.file-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.emoji-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-sm;
+}
+
+.emoji-item {
+  width: 36px;
+  height: 36px;
+  @include flex-center;
+  font-size: 20px;
+  border: 1px solid $border-light;
+  border-radius: $radius-sm;
+  cursor: pointer;
+  transition: all $transition-fast;
+
+  &:hover {
+    border-color: $primary-color;
+    transform: scale(1.1);
+  }
+
+  &.selected {
+    background: #f0f5ff;
+    border-color: $primary-color;
+    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.2);
+  }
+}
