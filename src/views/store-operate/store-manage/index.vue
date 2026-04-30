@@ -395,6 +395,7 @@ onMounted(() => {
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   overflow: hidden;
   transition: all 0.3s ease;
+  cursor: pointer;
   
   &:hover {
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);

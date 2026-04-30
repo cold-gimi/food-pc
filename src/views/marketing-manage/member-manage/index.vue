@@ -684,6 +684,7 @@ onMounted(() => {
   gap: 16px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
   transition: all 0.3s ease;
+  cursor: pointer;
 
   &:hover {
     transform: translateY(-4px);
@@ -774,48 +775,58 @@ onMounted(() => {
 
 .custom-tabs {
   display: flex;
+  position: relative;
+  padding: 0 20px;
+  background: #fafbfc;
   border-bottom: 1px solid #e8eaed;
 }
 
 .tab-item {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: 16px 24px;
-  font-size: 14px;
-  color: #666;
   cursor: pointer;
   transition: all 0.3s;
+  font-size: 14px;
+  color: #666;
 
   &:hover {
-    color: #2d8cf0;
+    color: #667eea;
   }
 
   &.active {
-    color: #2d8cf0;
+    color: #667eea;
     font-weight: 600;
   }
 }
 
+.tab-name {
+  position: relative;
+  z-index: 1;
+}
+
 .tab-indicator {
   position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 40px;
+  bottom: -1px;
+  left: 24px;
+  right: 24px;
   height: 3px;
-  background: #2d8cf0;
+  background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
   border-radius: 3px 3px 0 0;
 }
 
 .tab-count {
   background: #f0f0f0;
+  color: #666;
+  font-size: 12px;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 12px;
-  color: #666;
-  margin-left: 6px;
+  font-weight: normal;
 
   .tab-item.active & {
-    background: #2d8cf0;
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
     color: #fff;
   }
 }

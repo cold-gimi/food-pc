@@ -21,6 +21,7 @@
   position: relative;
   overflow: hidden;
   background: $gradient;
+  cursor: pointer;
 
   &::before {
     content: '';
@@ -63,6 +64,7 @@
   border-radius: $radius-lg;
   box-shadow: $shadow-md;
   overflow: hidden;
+  cursor: pointer;
 }
 
 @mixin list-card-header {

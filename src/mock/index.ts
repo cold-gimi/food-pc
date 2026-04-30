@@ -879,12 +879,12 @@ const mockMenuData = [
   { id: 4, path: '/finance', title: '财务中心', icon: 'ios-cash', sort: 4, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 5, path: '/refund-manage', title: '退费管理', icon: 'ios-return-left', sort: 5, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 6, path: '/store-operate', title: '门店运营', icon: 'ios-storefront', sort: 6, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
-  { id: 7, path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home-outline', sort: 1, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
+  { id: 7, path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home', sort: 1, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 8, path: '/store-operate/table-manage', title: '桌台管理', icon: 'ios-grid', sort: 2, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 9, path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people', sort: 3, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 10, path: '/marketing-manage', title: '营销管理', icon: 'ios-pricetags', sort: 7, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 11, path: '/marketing-manage/coupon-manage', title: '优惠券', icon: 'ios-pricetag', sort: 1, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
-  { id: 12, path: '/marketing-manage/promotion-manage', title: '促销活动', icon: 'ios-gift', sort: 2, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
+  { id: 12, path: '/marketing-manage/promotion-manage', title: '促销活动', icon: 'ios-pricetag', sort: 2, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
   { id: 13, path: '/marketing-manage/member-manage', title: '会员管理', icon: 'ios-people', sort: 3, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' }
 ]
 

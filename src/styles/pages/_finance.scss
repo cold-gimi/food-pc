@@ -19,6 +19,7 @@
   padding: $spacing-xl;
   border-radius: $radius-lg;
   overflow: hidden;
+  cursor: pointer;
 
   &::before {
     content: '';
