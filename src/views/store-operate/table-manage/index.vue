@@ -3,11 +3,40 @@
     <div class="page-header">
       <h2 class="page-title">桌台管理</h2>
       <div class="header-actions">
-        <Button type="primary" @click="showAddModal = true">
+        <Button type="primary" @click="openAddModal">
           <Icon type="ios-add" />
           添加桌台
         </Button>
       </div>
+    </div>
+
+    <div class="search-section">
+      <Card>
+        <Form :model="searchForm" inline class="search-form">
+          <FormItem label="区域">
+            <Select v-model="searchForm.area" placeholder="请选择区域" clearable style="width: 150px">
+              <Option v-for="area in areaOptions" :key="area" :value="area">{{ area }}</Option>
+            </Select>
+          </FormItem>
+          <FormItem label="状态">
+            <Select v-model="searchForm.status" placeholder="请选择状态" clearable style="width: 150px">
+              <Option value="available">空闲</Option>
+              <Option value="occupied">使用中</Option>
+              <Option value="reserved">已预订</Option>
+            </Select>
+          </FormItem>
+          <FormItem>
+            <Button type="primary" @click="handleSearch">
+              <Icon type="ios-search" />
+              搜索
+            </Button>
+            <Button @click="handleReset">
+              <Icon type="ios-refresh" />
+              重置
+            </Button>
+          </FormItem>
+        </Form>
+      </Card>
     </div>
 
     <div class="stats-grid">
@@ -27,7 +56,7 @@
         </div>
         <div class="card-content">
           <div class="card-title">使用中</div>
-          <div class="card-value">{{ stats.inUse }}</div>
+          <div class="card-value">{{ stats.occupied }}</div>
         </div>
       </div>
 
@@ -52,270 +81,322 @@
       </div>
     </div>
 
-    <div class="zones-container">
-      <div v-for="zone in zones" :key="zone.id" class="zone-section">
-        <div class="zone-header">
-          <h3 class="zone-title">{{ zone.name }}</h3>
-          <span class="zone-count">
-            {{ getZoneUsedTables(zone) }}/{{ zone.tables.length }} 桌
-          </span>
+    <div class="tables-grid">
+      <div 
+        v-for="table in tableList" 
+        :key="table.id" 
+        :class="['table-card', table.status]"
+      >
+        <div class="table-number">
+          <span class="table-prefix">{{ table.area ? getAreaPrefix(table.area) : '' }}</span>{{ table.tableNo }}
         </div>
-
-        <div class="tables-grid">
-          <div 
-            v-for="table in zone.tables" 
-            :key="table.id" 
-            :class="['table-card', table.status]"
-          >
-            <div class="table-number">{{ table.number }}</div>
-            <div class="table-capacity">
-              <Icon type="ios-person" />
-              {{ table.capacity }}人
-            </div>
-            <div class="table-status">
-              {{ getStatusText(table.status) }}
-            </div>
-            <div class="table-actions">
-              <Button type="text" class="action-btn" @click.stop="editTable(table)" title="编辑">
-                <Icon type="ios-create" size="18" />
-              </Button>
-              <Button type="text" class="action-btn delete" @click.stop="deleteTable(table)" title="删除">
-                <Icon type="ios-trash" size="18" />
-              </Button>
-            </div>
-          </div>
+        <div class="table-capacity">
+          <Icon type="ios-person" />
+          {{ table.capacity }}人
+        </div>
+        <div class="table-status">
+          {{ getStatusText(table.status) }}
+        </div>
+        <div class="table-area" v-if="table.area">
+          <Icon type="ios-pin" />
+          {{ table.area }}
+        </div>
+        <div class="table-actions">
+          <Button type="text" class="action-btn" @click.stop="handleEdit(table)" title="编辑">
+            <Icon type="ios-create" size="18" />
+          </Button>
+          <Button type="text" class="action-btn delete" @click.stop="handleDelete(table)" title="删除">
+            <Icon type="ios-trash" size="18" />
+          </Button>
         </div>
       </div>
     </div>
 
-    <Modal v-model="showAddModal" title="添加桌台" @on-ok="handleAddTable" width="500px">
-      <Form ref="addFormRef" :model="addForm" :rules="addRules" label-width="100px">
-        <FormItem label="桌号" prop="number">
-          <Input v-model="addForm.number" placeholder="请输入桌号" />
-        </FormItem>
-        <FormItem label="容纳人数" prop="capacity">
-          <InputNumber v-model="addForm.capacity" :min="1" :max="20" placeholder="请输入容纳人数" style="width: 100%" />
-        </FormItem>
-        <FormItem label="所属区域" prop="zoneId">
-          <Select v-model="addForm.zoneId" placeholder="请选择区域" style="width: 100%">
-            <Option v-for="zone in zones" :key="zone.id" :value="zone.id">{{ zone.name }}</Option>
-          </Select>
-        </FormItem>
-      </Form>
-    </Modal>
+    <div class="pagination-container">
+      <Page
+        :total="total"
+        :page-size="pageSize"
+        :current="currentPage"
+        show-total
+        show-elevator
+        show-sizer
+        @on-change="handlePageChange"
+        @on-page-size-change="handlePageSizeChange"
+      />
+    </div>
 
-    <Modal v-model="showTableModal" title="编辑桌台" @on-ok="handleUpdateTable" width="500px">
-      <Form ref="tableFormRef" :model="tableForm" :rules="tableRules" label-width="100px">
-        <FormItem label="桌号" prop="number">
-          <Input v-model="tableForm.number" placeholder="请输入桌号" />
+    <Modal v-model="showModal" :title="isEdit ? '编辑桌台' : '添加桌台'" width="500px" :mask-closable="false" @on-ok="handleSubmit" @on-cancel="handleCancel">
+      <Form ref="formRef" :model="tableForm" :rules="formRules" label-width="100px">
+        <FormItem label="桌号" prop="tableNo">
+          <InputNumber v-model="tableForm.tableNo" :min="1" placeholder="请输入桌号" style="width: 100%" />
         </FormItem>
         <FormItem label="容纳人数" prop="capacity">
           <InputNumber v-model="tableForm.capacity" :min="1" :max="20" placeholder="请输入容纳人数" style="width: 100%" />
         </FormItem>
+        <FormItem label="所属区域" prop="area">
+          <Select v-model="tableForm.area" placeholder="请选择区域" style="width: 100%">
+            <Option v-for="area in areaOptions" :key="area" :value="area">{{ area }}</Option>
+          </Select>
+        </FormItem>
         <FormItem label="状态" prop="status">
           <RadioGroup v-model="tableForm.status">
-            <Radio label="available">空闲</Radio>
-            <Radio label="in-use">使用中</Radio>
-            <Radio label="reserved">已预订</Radio>
+            <Radio value="available">空闲</Radio>
+            <Radio value="occupied">使用中</Radio>
+            <Radio value="reserved">已预订</Radio>
           </RadioGroup>
+        </FormItem>
+        <FormItem label="描述" prop="description">
+          <Input v-model="tableForm.description" type="textarea" :rows="2" placeholder="请输入描述（可选）" />
         </FormItem>
       </Form>
     </Modal>
 
     <Modal v-model="showDeleteModal" title="确认删除" @on-ok="confirmDelete">
-      <p>确定要删除桌台 "<span class="delete-number">{{ deletingTable?.number }}</span>" 吗？此操作不可恢复。</p>
+      <p>确定要删除桌台 "<span class="delete-number">{{ deletingTable?.tableNo }}</span>" 吗？此操作不可恢复。</p>
     </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
-import { Message } from 'view-ui-plus'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { Message, Modal } from 'view-ui-plus'
+import { usePagination } from '@/composables/usePagination'
+import { useModal } from '@/composables/useModal'
+import {
+  getTableList,
+  createTable,
+  updateTable,
+  deleteTable as deleteTableApi,
+  type TableItem
+} from '@/api/table'
 
-interface Table {
-  id: number
-  number: string
+interface TableForm {
+  id?: number
+  tableNo: number
   capacity: number
-  status: 'available' | 'in-use' | 'reserved'
-  zoneId: number
+  status: 'available' | 'occupied' | 'reserved'
+  area: string
+  description: string
 }
 
-interface Zone {
-  id: number
-  name: string
-  tables: Table[]
+const loading = ref(false)
+const tableList = ref<TableItem[]>([])
+const showDeleteModal = ref(false)
+const deletingTable = ref<TableItem | null>(null)
+
+const areaOptions = ['大厅A区', '大厅B区', '包厢区', '散台区', 'VIP区']
+
+const {
+  currentPage,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
+  setTotal
+} = usePagination(12, 0)
+
+const searchForm = reactive({
+  area: '',
+  status: ''
+})
+
+const tableForm = reactive<TableForm>({
+  tableNo: 1,
+  capacity: 4,
+  status: 'available' as 'available' | 'occupied' | 'reserved',
+  area: '',
+  description: ''
+})
+
+const resetForm = () => {
+  tableForm.id = undefined
+  tableForm.tableNo = 1
+  tableForm.capacity = 4
+  tableForm.status = 'available'
+  tableForm.area = ''
+  tableForm.description = ''
 }
 
-const zones = ref<Zone[]>([
-  {
-    id: 1,
-    name: 'A区-大厅',
-    tables: [
-      { id: 1, number: 'A1', capacity: 4, status: 'available', zoneId: 1 },
-      { id: 2, number: 'A2', capacity: 6, status: 'in-use', zoneId: 1 },
-      { id: 3, number: 'A3', capacity: 4, status: 'available', zoneId: 1 },
-      { id: 4, number: 'A4', capacity: 8, status: 'reserved', zoneId: 1 },
-      { id: 5, number: 'A5', capacity: 4, status: 'in-use', zoneId: 1 },
-      { id: 6, number: 'A6', capacity: 6, status: 'available', zoneId: 1 }
-    ]
-  },
-  {
-    id: 2,
-    name: 'B区-散桌',
-    tables: [
-      { id: 7, number: 'B1', capacity: 2, status: 'available', zoneId: 2 },
-      { id: 8, number: 'B2', capacity: 2, status: 'in-use', zoneId: 2 },
-      { id: 9, number: 'B3', capacity: 4, status: 'available', zoneId: 2 },
-      { id: 10, number: 'B4', capacity: 2, status: 'available', zoneId: 2 },
-      { id: 11, number: 'B5', capacity: 4, status: 'in-use', zoneId: 2 }
-    ]
-  },
-  {
-    id: 3,
-    name: 'C区-包厢',
-    tables: [
-      { id: 12, number: 'C1', capacity: 10, status: 'in-use', zoneId: 3 },
-      { id: 13, number: 'C2', capacity: 12, status: 'reserved', zoneId: 3 },
-      { id: 14, number: 'C3', capacity: 8, status: 'available', zoneId: 3 },
-      { id: 15, number: 'C4', capacity: 16, status: 'available', zoneId: 3 }
-    ]
-  }
-])
+const {
+  showModal,
+  isEdit,
+  submitLoading,
+  formRef,
+  handleCancel,
+  startSubmit,
+  finishSubmit,
+  openAddModal,
+  openEditModal
+} = useModal({
+  editTitle: '编辑桌台',
+  addTitle: '添加桌台',
+  onCancelConfirm: resetForm
+})
+
+const formRules = {
+  tableNo: [{ required: true, message: '请输入桌号', trigger: 'blur' }],
+  capacity: [{ required: true, message: '请输入容纳人数', trigger: 'blur' }],
+  area: [{ required: true, message: '请选择区域', trigger: 'change' }]
+}
 
 const stats = computed(() => {
   let available = 0
-  let inUse = 0
+  let occupied = 0
   let reserved = 0
   
-  zones.value.forEach(zone => {
-    zone.tables.forEach(table => {
-      if (table.status === 'available') available++
-      else if (table.status === 'in-use') inUse++
-      else if (table.status === 'reserved') reserved++
-    })
+  tableList.value.forEach(table => {
+    if (table.status === 'available') available++
+    else if (table.status === 'occupied') occupied++
+    else if (table.status === 'reserved') reserved++
   })
   
   return {
     available,
-    inUse,
+    occupied,
     reserved,
-    total: available + inUse + reserved
+    total: available + occupied + reserved
   }
 })
-
-const showAddModal = ref(false)
-const showTableModal = ref(false)
-const showDeleteModal = ref(false)
-const addFormRef = ref()
-const tableFormRef = ref()
-const currentTable = ref<Table | null>(null)
-const deletingTable = ref<Table | null>(null)
-
-const addForm = reactive({
-  number: '',
-  capacity: 4,
-  zoneId: 1
-})
-
-const tableForm = reactive({
-  number: '',
-  capacity: 4,
-  status: 'available' as 'available' | 'in-use' | 'reserved'
-})
-
-const addRules = {
-  number: [{ required: true, message: '请输入桌号', trigger: 'blur' }],
-  capacity: [{ required: true, message: '请输入容纳人数', trigger: 'blur' }],
-  zoneId: [{ required: true, message: '请选择区域', trigger: 'change' }]
-}
-
-const tableRules = {
-  number: [{ required: true, message: '请输入桌号', trigger: 'blur' }],
-  capacity: [{ required: true, message: '请输入容纳人数', trigger: 'blur' }]
-}
 
 const getStatusText = (status: string) => {
   const map: Record<string, string> = {
     'available': '空闲',
-    'in-use': '使用中',
+    'occupied': '使用中',
     'reserved': '已预订'
   }
   return map[status] || status
 }
 
-const getZoneUsedTables = (zone: Zone) => {
-  return zone.tables.filter(t => t.status === 'in-use' || t.status === 'reserved').length
+const getAreaPrefix = (area: string) => {
+  const prefixMap: Record<string, string> = {
+    '大厅A区': 'A',
+    '大厅B区': 'B',
+    '包厢区': 'C',
+    '散台区': 'D',
+    'VIP区': 'V'
+  }
+  return prefixMap[area] || ''
 }
 
-const editTable = (table: Table) => {
-  currentTable.value = table
-  tableForm.number = table.number
-  tableForm.capacity = table.capacity
-  tableForm.status = table.status
-  showTableModal.value = true
+const loadTableList = async () => {
+  loading.value = true
+  try {
+    const params: Record<string, any> = {
+      page: currentPage.value,
+      pageSize: pageSize.value
+    }
+    if (searchForm.area) params.area = searchForm.area
+    if (searchForm.status) params.status = searchForm.status
+
+    const res = await getTableList(params)
+    if (res.code === 200) {
+      tableList.value = res.data.list
+      setTotal(res.data.total)
+    }
+  } catch (error) {
+    Message.error('桌台列表加载失败')
+    console.error('桌台列表加载失败:', error)
+  } finally {
+    loading.value = false
+  }
 }
 
-const deleteTable = (table: Table) => {
+const handleSearch = () => {
+  currentPage.value = 1
+  loadTableList()
+  Message.info('搜索完成')
+}
+
+const handleReset = () => {
+  searchForm.area = ''
+  searchForm.status = ''
+  currentPage.value = 1
+  loadTableList()
+  Message.info('已重置搜索条件')
+}
+
+const handleEdit = (row: TableItem) => {
+  resetForm()
+  
+  tableForm.id = row.id
+  tableForm.tableNo = row.tableNo
+  tableForm.capacity = row.capacity
+  tableForm.status = row.status
+  tableForm.area = row.area
+  tableForm.description = row.description
+  
+  openEditModal()
+}
+
+const handleSubmit = () => {
+  formRef.value.validate(async (valid: boolean) => {
+    if (!valid) return
+    
+    startSubmit()
+    
+    try {
+      const data = {
+        tableNo: tableForm.tableNo,
+        capacity: tableForm.capacity,
+        status: tableForm.status,
+        area: tableForm.area,
+        description: tableForm.description
+      }
+      
+      let res
+      if (isEdit.value && tableForm.id) {
+        res = await updateTable(tableForm.id, data)
+      } else {
+        res = await createTable(data)
+      }
+      
+      if (res.code === 200) {
+        finishSubmit(true, isEdit.value ? '桌台修改成功' : '桌台添加成功')
+        loadTableList()
+        resetForm()
+      } else {
+        Message.error(res.message || '操作失败')
+        finishSubmit(false)
+      }
+    } catch (error: any) {
+      Message.error(error.message || '操作失败')
+      finishSubmit(false)
+      console.error('桌台操作失败:', error)
+    }
+  })
+}
+
+const handleDelete = (table: TableItem) => {
   deletingTable.value = table
   showDeleteModal.value = true
 }
 
-const confirmDelete = () => {
+const confirmDelete = async () => {
   if (deletingTable.value) {
-    for (const zone of zones.value) {
-      const index = zone.tables.findIndex(t => t.id === deletingTable.value!.id)
-      if (index !== -1) {
-        zone.tables.splice(index, 1)
+    try {
+      const res = await deleteTableApi(deletingTable.value.id)
+      if (res.code === 200) {
         Message.success('桌台删除成功')
-        break
+        loadTableList()
+      } else {
+        Message.error(res.message || '删除失败')
       }
+    } catch (error: any) {
+      Message.error(error.message || '删除失败')
+      console.error('删除桌台失败:', error)
     }
     showDeleteModal.value = false
     deletingTable.value = null
   }
 }
 
-const handleAddTable = () => {
-  addFormRef.value?.validate((valid: boolean) => {
-    if (valid) {
-      const zone = zones.value.find(z => z.id === addForm.zoneId)
-      if (zone) {
-        const newTable: Table = {
-          id: Date.now(),
-          number: addForm.number,
-          capacity: addForm.capacity,
-          status: 'available',
-          zoneId: addForm.zoneId
-        }
-        zone.tables.push(newTable)
-        Message.success('桌台添加成功')
-        showAddModal.value = false
-        addForm.number = ''
-        addForm.capacity = 4
-        addForm.zoneId = 1
-      }
-    }
-  })
-}
+watch([currentPage, pageSize], () => {
+  loadTableList()
+})
 
-const handleUpdateTable = () => {
-  tableFormRef.value?.validate((valid: boolean) => {
-    if (valid && currentTable.value) {
-      for (const zone of zones.value) {
-        const index = zone.tables.findIndex(t => t.id === currentTable.value!.id)
-        if (index !== -1) {
-          zone.tables[index].number = tableForm.number
-          zone.tables[index].capacity = tableForm.capacity
-          zone.tables[index].status = tableForm.status
-          Message.success('桌台更新成功')
-          showTableModal.value = false
-          currentTable.value = null
-          return
-        }
-      }
-    }
-  })
-}
+onMounted(() => {
+  loadTableList()
+})
 </script>
 
 <style scoped lang="scss">
@@ -340,6 +421,17 @@ const handleUpdateTable = () => {
 .header-actions {
   display: flex;
   gap: 12px;
+}
+
+.search-section {
+  margin-bottom: 24px;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
 }
 
 .stats-grid {
@@ -405,47 +497,11 @@ const handleUpdateTable = () => {
   font-weight: 700;
 }
 
-.zones-container {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.zone-section {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
-}
-
-.zone-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.zone-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #2c3e50;
-  margin: 0;
-}
-
-.zone-count {
-  font-size: 14px;
-  color: #7f8c8d;
-  padding: 4px 12px;
-  background: #f5f5f5;
-  border-radius: 20px;
-}
-
 .tables-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 16px;
+  margin-bottom: 24px;
 }
 
 .table-card {
@@ -465,7 +521,7 @@ const handleUpdateTable = () => {
     }
   }
   
-  &.in-use {
+  &.occupied {
     background: linear-gradient(135deg, #e6f7ff 0%, #f0f8ff 100%);
     border: 1px solid #91d5ff;
     
@@ -487,10 +543,15 @@ const handleUpdateTable = () => {
 }
 
 .table-number {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   color: #2c3e50;
   margin-bottom: 8px;
+  
+  .table-prefix {
+    font-size: 14px;
+    color: #667eea;
+  }
 }
 
 .table-capacity {
@@ -500,7 +561,17 @@ const handleUpdateTable = () => {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+}
+
+.table-area {
+  font-size: 12px;
+  color: #7f8c8d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 6px;
 }
 
 .table-status {
@@ -514,7 +585,7 @@ const handleUpdateTable = () => {
     color: #fff;
   }
   
-  .in-use & {
+  .occupied & {
     background: #1890ff;
     color: #fff;
   }
@@ -554,6 +625,27 @@ const handleUpdateTable = () => {
     background: #ff4d4f;
     color: #fff;
   }
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.search-form .ivu-form-item {
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-form .ivu-form-item-label {
+  width: auto;
+  padding-right: 0;
+  font-weight: 500;
+  color: #2c3e50;
+  white-space: nowrap;
 }
 
 .delete-number {

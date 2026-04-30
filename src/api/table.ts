@@ -27,3 +27,19 @@ export interface TableListResponse {
 export function getTableList(params?: TableListParams) {
   return request.get<TableListResponse>('/api/table/list', { params })
 }
+
+export function getTableDetail(id: number) {
+  return request.get<TableItem>(`/api/table/${id}`)
+}
+
+export function createTable(data: Partial<TableItem>) {
+  return request.post('/api/table', data)
+}
+
+export function updateTable(id: number, data: Partial<TableItem>) {
+  return request.put(`/api/table/${id}`, data)
+}
+
+export function deleteTable(id: number) {
+  return request.delete(`/api/table/${id}`)
+}

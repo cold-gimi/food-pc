@@ -9,7 +9,6 @@ import RefundManage from '@/views/refund-manage/index.vue'
 import StoreManage from '@/views/store-operate/store-manage/index.vue'
 import TableManage from '@/views/store-operate/table-manage/index.vue'
 import StaffManage from '@/views/store-operate/staff-manage/index.vue'
-import MenuManage from '@/views/menu-manage/index.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -65,15 +64,6 @@ const routes: RouteRecordRaw[] = [
         meta: {
           title: '退费管理',
           icon: 'ios-return-left'
-        }
-      },
-      {
-        path: 'menu-manage',
-        name: 'MenuManage',
-        component: MenuManage,
-        meta: {
-          title: '菜单管理',
-          icon: 'ios-menu'
         }
       },
       {

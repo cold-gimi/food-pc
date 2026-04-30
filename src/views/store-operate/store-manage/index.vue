@@ -3,11 +3,37 @@
     <div class="page-header">
       <h2 class="page-title">门店管理</h2>
       <div class="header-actions">
-        <Button type="primary" @click="showAddModal = true">
+        <Button type="primary" @click="openAddModal">
           <Icon type="ios-add" />
           添加门店
         </Button>
       </div>
+    </div>
+
+    <div class="search-section">
+      <Card>
+        <Form :model="searchForm" inline class="search-form">
+          <FormItem label="状态">
+            <Select v-model="searchForm.status" placeholder="请选择状态" clearable style="width: 150px">
+              <Option :value="1">营业中</Option>
+              <Option :value="0">已停业</Option>
+            </Select>
+          </FormItem>
+          <FormItem label="关键词">
+            <Input v-model="searchForm.keyword" placeholder="请输入门店名称" clearable style="width: 180px" />
+          </FormItem>
+          <FormItem>
+            <Button type="primary" @click="handleSearch">
+              <Icon type="ios-search" />
+              搜索
+            </Button>
+            <Button @click="handleReset">
+              <Icon type="ios-refresh" />
+              重置
+            </Button>
+          </FormItem>
+        </Form>
+      </Card>
     </div>
 
     <div class="store-grid">
@@ -15,7 +41,7 @@
         <div class="card-header">
           <div class="store-info">
             <div class="store-icon">
-              <Icon :type="store.icon" size="32" />
+              <Icon type="ios-home" size="32" />
             </div>
             <div class="store-details">
               <h3 class="store-name">{{ store.name }}</h3>
@@ -23,47 +49,42 @@
                 <Icon type="ios-pin" />
                 {{ store.address }}
               </p>
+              <p class="store-phone">
+                <Icon type="ios-telephone" />
+                {{ store.phone }}
+              </p>
             </div>
           </div>
-          <div :class="['status-tag', store.status]">
-            {{ store.status === 'open' ? '营业中' : '已停业' }}
+          <div :class="['status-tag', store.status === 1 ? 'open' : 'closed']">
+            {{ store.status === 1 ? '营业中' : '已停业' }}
           </div>
         </div>
 
         <div class="card-stats">
           <div class="stat-item">
-            <div class="stat-value">¥{{ store.todayRevenue.toLocaleString() }}</div>
-            <div class="stat-label">今日营业额</div>
+            <div class="stat-value">{{ store.tableCount }}</div>
+            <div class="stat-label">桌台数</div>
           </div>
           <div class="stat-divider"></div>
           <div class="stat-item">
-            <div class="stat-value">{{ store.todayOrders }}</div>
-            <div class="stat-label">今日订单</div>
-          </div>
-          <div class="stat-divider"></div>
-          <div class="stat-item">
-            <div class="stat-value">{{ store.tableTurnover }}%</div>
-            <div class="stat-label">翻台率</div>
+            <div class="stat-value">{{ store.staffCount }}</div>
+            <div class="stat-label">员工数</div>
           </div>
         </div>
 
         <div class="card-footer">
           <div class="store-meta">
             <span class="meta-item">
-              <Icon type="ios-people" />
-              员工 {{ store.staffCount }} 人
-            </span>
-            <span class="meta-item">
-              <Icon type="ios-grid" />
-              桌台 {{ store.tableCount }} 桌
+              <Icon type="ios-calendar" />
+              注册时间：{{ store.createdAt }}
             </span>
           </div>
           <div class="card-actions">
-            <Button type="text" class="edit-btn" @click="editStore(store)">
+            <Button type="text" class="action-btn edit" @click="handleEdit(store)">
               <Icon type="ios-create" />
               编辑
             </Button>
-            <Button type="text" class="delete-btn" @click="deleteStore(store)">
+            <Button type="text" class="action-btn delete" @click="handleDelete(store)">
               <Icon type="ios-trash" />
               删除
             </Button>
@@ -72,35 +93,40 @@
       </div>
     </div>
 
-    <Modal v-model="showAddModal" title="添加门店" @on-ok="handleAddStore" width="600px">
-      <Form ref="addFormRef" :model="addForm" :rules="addRules" label-width="100px">
-        <FormItem label="门店名称" prop="name">
-          <Input v-model="addForm.name" placeholder="请输入门店名称" />
-        </FormItem>
-        <FormItem label="门店地址" prop="address">
-          <Input v-model="addForm.address" placeholder="请输入门店地址" />
-        </FormItem>
-        <FormItem label="营业状态" prop="status">
-          <RadioGroup v-model="addForm.status">
-            <Radio label="open">营业中</Radio>
-            <Radio label="closed">已停业</Radio>
-          </RadioGroup>
-        </FormItem>
-      </Form>
-    </Modal>
+    <div class="pagination-container">
+      <Page
+        :total="total"
+        :page-size="pageSize"
+        :current="currentPage"
+        show-total
+        show-elevator
+        show-sizer
+        @on-change="handlePageChange"
+        @on-page-size-change="handlePageSizeChange"
+      />
+    </div>
 
-    <Modal v-model="showEditModal" title="编辑门店" @on-ok="handleEditStore" width="600px">
-      <Form ref="editFormRef" :model="editForm" :rules="editRules" label-width="100px">
+    <Modal v-model="showModal" :title="isEdit ? '编辑门店' : '添加门店'" width="600px" :mask-closable="false" @on-ok="handleSubmit" @on-cancel="handleCancel">
+      <Form ref="formRef" :model="storeForm" :rules="formRules" label-width="100px">
         <FormItem label="门店名称" prop="name">
-          <Input v-model="editForm.name" placeholder="请输入门店名称" />
+          <Input v-model="storeForm.name" placeholder="请输入门店名称" />
         </FormItem>
         <FormItem label="门店地址" prop="address">
-          <Input v-model="editForm.address" placeholder="请输入门店地址" />
+          <Input v-model="storeForm.address" placeholder="请输入门店地址" />
+        </FormItem>
+        <FormItem label="联系电话" prop="phone">
+          <Input v-model="storeForm.phone" placeholder="请输入联系电话" />
+        </FormItem>
+        <FormItem label="桌台数" prop="tableCount">
+          <InputNumber v-model="storeForm.tableCount" :min="0" placeholder="请输入桌台数" style="width: 100%" />
+        </FormItem>
+        <FormItem label="员工数" prop="staffCount">
+          <InputNumber v-model="storeForm.staffCount" :min="0" placeholder="请输入员工数" style="width: 100%" />
         </FormItem>
         <FormItem label="营业状态" prop="status">
-          <RadioGroup v-model="editForm.status">
-            <Radio label="open">营业中</Radio>
-            <Radio label="closed">已停业</Radio>
+          <RadioGroup v-model="storeForm.status">
+            <Radio :label="1">营业中</Radio>
+            <Radio :label="0">已停业</Radio>
           </RadioGroup>
         </FormItem>
       </Form>
@@ -113,168 +139,212 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { Message } from 'view-ui-plus'
+import { ref, reactive, watch, onMounted } from 'vue'
+import { Message, Modal } from 'view-ui-plus'
+import { usePagination } from '@/composables/usePagination'
+import { useModal } from '@/composables/useModal'
+import {
+  getStoreList,
+  createStore,
+  updateStore,
+  deleteStore as deleteStoreApi,
+  type StoreItem
+} from '@/api/store'
 
-interface Store {
-  id: number
+interface StoreForm {
+  id?: number
   name: string
   address: string
-  icon: string
-  status: 'open' | 'closed'
-  todayRevenue: number
-  todayOrders: number
-  tableTurnover: number
-  staffCount: number
+  phone: string
+  status: number
   tableCount: number
+  staffCount: number
 }
 
-const storeList = ref<Store[]>([
-  {
-    id: 1,
-    name: '总店',
-    address: '北京市朝阳区建国路88号',
-    icon: 'ios-home',
-    status: 'open',
-    todayRevenue: 15680,
-    todayOrders: 245,
-    tableTurnover: 85,
-    staffCount: 32,
-    tableCount: 60
-  },
-  {
-    id: 2,
-    name: '分店一',
-    address: '上海市浦东新区陆家嘴环路100号',
-    icon: 'ios-home-outline',
-    status: 'open',
-    todayRevenue: 12450,
-    todayOrders: 189,
-    tableTurnover: 78,
-    staffCount: 25,
-    tableCount: 45
-  },
-  {
-    id: 3,
-    name: '分店二',
-    address: '广州市天河区天河路385号',
-    icon: 'ios-home-outline',
-    status: 'closed',
-    todayRevenue: 0,
-    todayOrders: 0,
-    tableTurnover: 0,
-    staffCount: 28,
-    tableCount: 50
-  },
-  {
-    id: 4,
-    name: '分店三',
-    address: '深圳市南山区科技园南路1号',
-    icon: 'ios-home-outline',
-    status: 'open',
-    todayRevenue: 9860,
-    todayOrders: 156,
-    tableTurnover: 72,
-    staffCount: 22,
-    tableCount: 40
-  }
-])
-
-const showAddModal = ref(false)
-const showEditModal = ref(false)
+const loading = ref(false)
+const storeList = ref<StoreItem[]>([])
 const showDeleteModal = ref(false)
-const addFormRef = ref()
-const editFormRef = ref()
-const editingStoreId = ref<number | null>(null)
-const deletingStore = ref<Store | null>(null)
+const deletingStore = ref<StoreItem | null>(null)
 
-const addForm = reactive({
-  name: '',
-  address: '',
-  status: 'open' as 'open' | 'closed'
+const {
+  currentPage,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
+  setTotal
+} = usePagination(10, 0)
+
+const searchForm = reactive({
+  status: null as number | null,
+  keyword: ''
 })
 
-const editForm = reactive({
+const storeForm = reactive<StoreForm>({
   name: '',
   address: '',
-  status: 'open' as 'open' | 'closed'
+  phone: '',
+  status: 1,
+  tableCount: 0,
+  staffCount: 0
 })
 
-const addRules = {
+const resetForm = () => {
+  storeForm.id = undefined
+  storeForm.name = ''
+  storeForm.address = ''
+  storeForm.phone = ''
+  storeForm.status = 1
+  storeForm.tableCount = 0
+  storeForm.staffCount = 0
+}
+
+const {
+  showModal,
+  isEdit,
+  submitLoading,
+  formRef,
+  handleCancel,
+  startSubmit,
+  finishSubmit,
+  openAddModal,
+  openEditModal
+} = useModal({
+  editTitle: '编辑门店',
+  addTitle: '添加门店',
+  onCancelConfirm: resetForm
+})
+
+const formRules = {
   name: [{ required: true, message: '请输入门店名称', trigger: 'blur' }],
-  address: [{ required: true, message: '请输入门店地址', trigger: 'blur' }]
+  address: [{ required: true, message: '请输入门店地址', trigger: 'blur' }],
+  phone: [
+    { required: true, message: '请输入联系电话', trigger: 'blur' },
+    { pattern: /^[\d\-]+$/, message: '请输入正确的电话格式', trigger: 'blur' }
+  ]
 }
 
-const editRules = {
-  name: [{ required: true, message: '请输入门店名称', trigger: 'blur' }],
-  address: [{ required: true, message: '请输入门店地址', trigger: 'blur' }]
+const loadStoreList = async () => {
+  loading.value = true
+  try {
+    const params: Record<string, any> = {
+      page: currentPage.value,
+      pageSize: pageSize.value
+    }
+    if (searchForm.status !== null) params.status = searchForm.status
+    if (searchForm.keyword) params.keyword = searchForm.keyword
+
+    const res = await getStoreList(params)
+    if (res.code === 200) {
+      storeList.value = res.data.list
+      setTotal(res.data.total)
+    }
+  } catch (error) {
+    Message.error('门店列表加载失败')
+    console.error('门店列表加载失败:', error)
+  } finally {
+    loading.value = false
+  }
 }
 
-const editStore = (store: Store) => {
-  editingStoreId.value = store.id
-  editForm.name = store.name
-  editForm.address = store.address
-  editForm.status = store.status
-  showEditModal.value = true
+const handleSearch = () => {
+  currentPage.value = 1
+  loadStoreList()
+  Message.info('搜索完成')
 }
 
-const handleAddStore = () => {
-  addFormRef.value?.validate((valid: boolean) => {
-    if (valid) {
-      const newStore: Store = {
-        id: Date.now(),
-        name: addForm.name,
-        address: addForm.address,
-        icon: 'ios-home-outline',
-        status: addForm.status,
-        todayRevenue: 0,
-        todayOrders: 0,
-        tableTurnover: 0,
-        staffCount: 0,
-        tableCount: 0
+const handleReset = () => {
+  searchForm.status = null
+  searchForm.keyword = ''
+  currentPage.value = 1
+  loadStoreList()
+  Message.info('已重置搜索条件')
+}
+
+const handleEdit = (row: StoreItem) => {
+  resetForm()
+  
+  storeForm.id = row.id
+  storeForm.name = row.name
+  storeForm.address = row.address
+  storeForm.phone = row.phone
+  storeForm.status = row.status
+  storeForm.tableCount = row.tableCount
+  storeForm.staffCount = row.staffCount
+  
+  openEditModal()
+}
+
+const handleSubmit = () => {
+  formRef.value.validate(async (valid: boolean) => {
+    if (!valid) return
+    
+    startSubmit()
+    
+    try {
+      const data = {
+        name: storeForm.name,
+        address: storeForm.address,
+        phone: storeForm.phone,
+        status: storeForm.status,
+        tableCount: storeForm.tableCount,
+        staffCount: storeForm.staffCount
       }
-      storeList.value.push(newStore)
-      Message.success('门店添加成功')
-      showAddModal.value = false
-      addForm.name = ''
-      addForm.address = ''
-      addForm.status = 'open'
+      
+      let res
+      if (isEdit.value && storeForm.id) {
+        res = await updateStore(storeForm.id, data)
+      } else {
+        res = await createStore(data)
+      }
+      
+      if (res.code === 200) {
+        finishSubmit(true, isEdit.value ? '门店修改成功' : '门店添加成功')
+        loadStoreList()
+        resetForm()
+      } else {
+        Message.error(res.message || '操作失败')
+        finishSubmit(false)
+      }
+    } catch (error: any) {
+      Message.error(error.message || '操作失败')
+      finishSubmit(false)
+      console.error('门店操作失败:', error)
     }
   })
 }
 
-const handleEditStore = () => {
-  editFormRef.value?.validate((valid: boolean) => {
-    if (valid && editingStoreId.value !== null) {
-      const index = storeList.value.findIndex(s => s.id === editingStoreId.value)
-      if (index !== -1) {
-        storeList.value[index].name = editForm.name
-        storeList.value[index].address = editForm.address
-        storeList.value[index].status = editForm.status
-        Message.success('门店更新成功')
-        showEditModal.value = false
-        editingStoreId.value = null
-      }
-    }
-  })
-}
-
-const deleteStore = (store: Store) => {
+const handleDelete = (store: StoreItem) => {
   deletingStore.value = store
   showDeleteModal.value = true
 }
 
-const confirmDelete = () => {
+const confirmDelete = async () => {
   if (deletingStore.value) {
-    const index = storeList.value.findIndex(s => s.id === deletingStore.value!.id)
-    if (index !== -1) {
-      storeList.value.splice(index, 1)
-      Message.success('门店删除成功')
+    try {
+      const res = await deleteStoreApi(deletingStore.value.id)
+      if (res.code === 200) {
+        Message.success('门店删除成功')
+        loadStoreList()
+      } else {
+        Message.error(res.message || '删除失败')
+      }
+    } catch (error: any) {
+      Message.error(error.message || '删除失败')
+      console.error('删除门店失败:', error)
     }
     showDeleteModal.value = false
     deletingStore.value = null
   }
 }
+
+watch([currentPage, pageSize], () => {
+  loadStoreList()
+})
+
+onMounted(() => {
+  loadStoreList()
+})
 </script>
 
 <style scoped lang="scss">
@@ -301,10 +371,22 @@ const confirmDelete = () => {
   gap: 12px;
 }
 
+.search-section {
+  margin-bottom: 24px;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
 .store-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
   gap: 24px;
+  margin-bottom: 24px;
 }
 
 .store-card {
@@ -358,8 +440,9 @@ const confirmDelete = () => {
   margin: 0;
 }
 
-.store-address {
-  font-size: 14px;
+.store-address,
+.store-phone {
+  font-size: 13px;
   color: #7f8c8d;
   margin: 0;
   display: flex;
@@ -386,19 +469,19 @@ const confirmDelete = () => {
 
 .card-stats {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   padding: 20px;
   background: #fafbfc;
+  gap: 40px;
 }
 
 .stat-item {
-  flex: 1;
   text-align: center;
 }
 
 .stat-value {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 700;
   color: #2c3e50;
   margin-bottom: 4px;
@@ -429,34 +512,57 @@ const confirmDelete = () => {
 }
 
 .meta-item {
-  font-size: 14px;
+  font-size: 13px;
   color: #7f8c8d;
   display: flex;
   align-items: center;
   gap: 4px;
 }
 
-.edit-btn {
-  color: #667eea;
-  font-size: 14px;
-  
-  &:hover {
-    color: #764ba2;
-  }
-}
-
-.delete-btn {
-  color: #ff4d4f;
-  font-size: 14px;
-  
-  &:hover {
-    color: #ff7875;
-  }
-}
-
 .card-actions {
   display: flex;
   gap: 8px;
+}
+
+.action-btn {
+  font-size: 14px;
+  
+  &.edit {
+    color: #667eea;
+    
+    &:hover {
+      color: #764ba2;
+    }
+  }
+  
+  &.delete {
+    color: #ff4d4f;
+    
+    &:hover {
+      color: #ff7875;
+    }
+  }
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.search-form .ivu-form-item {
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-form .ivu-form-item-label {
+  width: auto;
+  padding-right: 0;
+  font-weight: 500;
+  color: #2c3e50;
+  white-space: nowrap;
 }
 
 .delete-name {

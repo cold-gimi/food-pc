@@ -17,8 +17,8 @@
             <div class="form-item">
               <span class="form-label">状态</span>
               <Select v-model="searchForm.status" placeholder="请选择状态" clearable style="width: 100%">
-                <Option value="1">上架</Option>
-                <Option value="0">下架</Option>
+                <Option :value="1">上架</Option>
+                <Option :value="0">下架</Option>
               </Select>
             </div>
           </Col>
@@ -36,10 +36,9 @@
             <div class="form-item">
               <span class="form-label">菜品名称</span>
               <Input
-                v-model="searchForm.name"
+                v-model="searchForm.keyword"
                 placeholder="请输入菜品名称"
                 clearable
-                @on-search="handleSearch"
               >
                 <Button slot="append" icon="ios-search" @click="handleSearch"></Button>
               </Input>
@@ -51,7 +50,7 @@
         <Button type="primary" icon="ios-search" @click="handleSearch">搜索</Button>
         <Button icon="ios-refresh" @click="handleReset">重置</Button>
         <Button icon="ios-sync" @click="handleSync">同步门店</Button>
-        <Button type="success" icon="ios-add" @click="handleAdd">添加菜品</Button>
+        <Button type="success" icon="ios-add" @click="openAddModal">添加菜品</Button>
       </div>
     </div>
 
@@ -59,26 +58,28 @@
       <div v-for="food in foodList" :key="food.id" class="food-card">
         <div class="card-image">
           <img :src="food.image" :alt="food.name" />
-          <div v-if="food.isHot" class="tag hot">热门</div>
-          <div v-else-if="food.isNew" class="tag new">新品</div>
+          <div v-if="food.category === 1" class="tag hot">热门</div>
+          <div v-else-if="food.category === 2" class="tag new">新品</div>
         </div>
         <div class="card-content">
           <div class="food-name">{{ food.name }}</div>
           <div class="food-desc">{{ food.description }}</div>
           <div class="food-tags">
-            <Tag v-for="tag in food.tags" :key="tag" :color="getTagColor(tag)" size="small">
-              {{ tag }}
+            <Tag :color="getCategoryColor(food.category)" size="small">
+              {{ getCategoryName(food.category) }}
             </Tag>
-          </div>
-          <div class="food-emojis">
-            <span v-for="emoji in food.emojis" :key="emoji">{{ emoji }}</span>
+            <Tag v-if="food.stock > 0" color="green" size="small">
+              库存 {{ food.stock }}
+            </Tag>
+            <Tag v-else color="red" size="small">
+              售罄
+            </Tag>
           </div>
         </div>
         <div class="card-footer">
           <div class="food-price">
             <span class="price-symbol">¥</span>
             <span class="price-value">{{ food.price }}</span>
-            <span v-if="food.originalPrice" class="original-price">¥{{ food.originalPrice }}</span>
           </div>
           <div class="food-actions">
             <Button size="small" icon="ios-create" @click="handleEdit(food)">编辑</Button>
@@ -109,9 +110,11 @@
     </div>
 
     <Modal
-      v-model="showFoodModal"
+      v-model="showModal"
       :title="isEdit ? '编辑菜品' : '添加菜品'"
       width="700px"
+      @on-ok="handleSubmit"
+      @on-cancel="handleCancel"
       :mask-closable="false"
     >
       <Form
@@ -143,8 +146,8 @@
             </FormItem>
           </Col>
           <Col :span="12">
-            <FormItem label="原价">
-              <InputNumber v-model="foodForm.originalPrice" :min="0" :precision="2" placeholder="请输入原价（可选）" style="width: 100%" />
+            <FormItem label="库存" prop="stock">
+              <InputNumber v-model="foodForm.stock" :min="0" placeholder="请输入库存数量" style="width: 100%" />
             </FormItem>
           </Col>
         </Row>
@@ -168,15 +171,6 @@
         </FormItem>
         <Row :gutter="20">
           <Col :span="12">
-            <FormItem label="标签">
-              <Select v-model="foodForm.tags" multiple placeholder="请选择标签" style="width: 100%">
-                <Option v-for="item in tagList" :key="item.value" :value="item.label">
-                  {{ item.label }}
-                </Option>
-              </Select>
-            </FormItem>
-          </Col>
-          <Col :span="12">
             <FormItem label="状态">
               <RadioGroup v-model="foodForm.status">
                 <Radio :label="1">上架</Radio>
@@ -185,83 +179,62 @@
             </FormItem>
           </Col>
         </Row>
-        <Row :gutter="20">
-          <Col :span="12">
-            <FormItem label="热门推荐">
-              <Checkbox v-model="foodForm.isHot">设为热门</Checkbox>
-            </FormItem>
-          </Col>
-          <Col :span="12">
-            <FormItem label="新品上市">
-              <Checkbox v-model="foodForm.isNew">设为新品</Checkbox>
-            </FormItem>
-          </Col>
-        </Row>
-        <FormItem label="表情标签">
-          <div class="emoji-selector">
-            <span
-              v-for="emoji in emojiOptions"
-              :key="emoji"
-              :class="['emoji-item', { 'selected': foodForm.emojis.includes(emoji) }]"
-              @click="toggleEmoji(emoji)"
-            >
-              {{ emoji }}
-            </span>
-          </div>
-        </FormItem>
       </Form>
-      <div slot="footer">
-        <Button @click="handleCancel">取消</Button>
-        <Button type="primary" :loading="submitLoading" @click="handleSubmit">
-          {{ isEdit ? '保存修改' : '确认添加' }}
-        </Button>
-      </div>
     </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, watch, onMounted } from 'vue'
 import { Message, Modal } from 'view-ui-plus'
-
-interface FoodItem {
-  id: number
-  name: string
-  description: string
-  price: number
-  originalPrice: number | null
-  status: number
-  image: string
-  tags: string[]
-  emojis: string[]
-  isHot: boolean
-  isNew: boolean
-}
+import { usePagination } from '@/composables/usePagination'
+import { useModal } from '@/composables/useModal'
+import { useToggleStatus } from '@/composables/useToggleStatus'
+import {
+  getFoodList,
+  createFood,
+  updateFood,
+  deleteFood,
+  type FoodItem
+} from '@/api/food'
 
 interface FoodForm {
   id?: number
   name: string
-  category: string
+  category: number
   price: number
-  originalPrice: number | null
+  stock: number
   description: string
   image: string
-  tags: string[]
   status: number
-  isHot: boolean
-  isNew: boolean
-  emojis: string[]
 }
 
+const loading = ref(false)
+const foodList = ref<FoodItem[]>([])
+
+const {
+  currentPage,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
+  setTotal
+} = usePagination(12, 0)
+
+const { handleToggleStatus: toggleStatus } = useToggleStatus({
+  enableAction: '上架',
+  disableAction: '下架'
+})
+
 const categoryList = [
-  { value: '1', label: '川菜' },
-  { value: '2', label: '粤菜' },
-  { value: '3', label: '湘菜' },
-  { value: '4', label: '鲁菜' },
-  { value: '5', label: '苏菜' },
-  { value: '6', label: '浙菜' },
-  { value: '7', label: '闽菜' },
-  { value: '8', label: '徽菜' }
+  { value: 1, label: '川菜' },
+  { value: 2, label: '粤菜' },
+  { value: 3, label: '湘菜' },
+  { value: 4, label: '鲁菜' },
+  { value: 5, label: '苏菜' },
+  { value: 6, label: '浙菜' },
+  { value: 7, label: '闽菜' },
+  { value: 8, label: '徽菜' }
 ]
 
 const tagList = [
@@ -272,174 +245,117 @@ const tagList = [
   { value: '5', label: '厨师推荐' }
 ]
 
-const emojiOptions = ['🌶️', '😋', '🔥', '🍖', '🐟', '🦐', '🍽️', '💚', '👨‍🍳', '🥓', '🥩', '😎']
-
 const searchForm = reactive({
-  category: '',
-  status: '',
+  category: null as number | null,
+  status: null as number | null,
   tag: '',
-  name: ''
+  keyword: ''
 })
-
-const currentPage = ref(1)
-const pageSize = ref(12)
-const total = ref(25)
-
-const showFoodModal = ref(false)
-const isEdit = ref(false)
-const submitLoading = ref(false)
-const formRef = ref()
 
 const foodForm = reactive<FoodForm>({
   name: '',
-  category: '',
+  category: 1,
   price: 0,
-  originalPrice: null,
+  stock: 0,
   description: '',
   image: '',
-  tags: [],
-  status: 1,
-  isHot: false,
-  isNew: false,
-  emojis: []
+  status: 1
+})
+
+const resetForm = () => {
+  foodForm.id = undefined
+  foodForm.name = ''
+  foodForm.category = 1
+  foodForm.price = 0
+  foodForm.stock = 0
+  foodForm.description = ''
+  foodForm.image = ''
+  foodForm.status = 1
+}
+
+const {
+  showModal,
+  isEdit,
+  submitLoading,
+  formRef,
+  handleCancel,
+  startSubmit,
+  finishSubmit,
+  openAddModal,
+  openEditModal
+} = useModal({
+  editTitle: '编辑菜品',
+  addTitle: '添加菜品',
+  onCancelConfirm: resetForm
 })
 
 const formRules = {
   name: [{ required: true, message: '请输入菜品名称', trigger: 'blur' }],
-  category: [{ required: true, message: '请选择分类', trigger: 'change' }],
+  category: [{ required: true, type: 'number', message: '请选择分类', trigger: 'change' }],
   price: [{ required: true, type: 'number', min: 0, message: '请输入有效的售价', trigger: 'blur' }],
   description: [{ required: true, message: '请输入菜品描述', trigger: 'blur' }]
 }
 
-const foodList = ref([
-  {
-    id: 1,
-    name: '宫保鸡丁',
-    description: '经典川菜，鸡丁配花生米，口感丰富，麻辣鲜香',
-    price: 38,
-    originalPrice: 48,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E5%AE%AB%E4%BF%9D%E9%B8%A1%E4%B8%81%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['招牌菜', '热门推荐'],
-    emojis: ['🌶️', '😋', '🔥'],
-    isHot: true,
-    isNew: false
-  },
-  {
-    id: 2,
-    name: '麻婆豆腐',
-    description: '传统川菜，豆腐嫩滑，麻辣鲜香，回味无穷',
-    price: 28,
-    originalPrice: null,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E9%BA%BB%E5%A9%86%E8%B1%86%E8%85%90%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['招牌菜', '厨师推荐'],
-    emojis: ['🌶️', '😋'],
-    isHot: false,
-    isNew: false
-  },
-  {
-    id: 3,
-    name: '水煮鱼',
-    description: '鲜嫩鱼片，麻辣汤底，香气扑鼻，口感丰富',
-    price: 68,
-    originalPrice: 88,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E6%B0%B4%E7%85%AE%E9%B1%BC%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['热门推荐', '限时特惠'],
-    emojis: ['🐟', '🔥', '😋'],
-    isHot: true,
-    isNew: false
-  },
-  {
-    id: 4,
-    name: '糖醋里脊',
-    description: '酸甜可口，外酥里嫩，经典粤菜，老少皆宜',
-    price: 45,
-    originalPrice: null,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E7%B3%96%E9%86%8B%E9%87%8C%E8%84%8A%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['招牌菜', '新品上市'],
-    emojis: ['🍖', '😋', '👨‍🍳'],
-    isHot: false,
-    isNew: true
-  },
-  {
-    id: 5,
-    name: '回锅肉',
-    description: '肥而不腻，香气四溢，经典川菜，下饭神器',
-    price: 42,
-    originalPrice: null,
-    status: 0,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E5%9B%9E%E9%94%85%E8%82%89%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['招牌菜', '厨师推荐'],
-    emojis: ['🥓', '🌶️', '😋'],
-    isHot: false,
-    isNew: false
-  },
-  {
-    id: 6,
-    name: '清蒸鲈鱼',
-    description: '鲜嫩可口，原汁原味，健康美味，营养丰富',
-    price: 88,
-    originalPrice: 108,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E6%B8%85%E8%92%B8%E9%B2%88%E9%B1%BC%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['热门推荐', '限时特惠'],
-    emojis: ['🐟', '🍽️', '💚'],
-    isHot: false,
-    isNew: true
-  },
-  {
-    id: 7,
-    name: '红烧肉',
-    description: '入口即化，肥而不腻，经典名菜，回味无穷',
-    price: 58,
-    originalPrice: null,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E7%BA%A2%E7%83%A7%E8%82%89%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['招牌菜', '热门推荐'],
-    emojis: ['🥩', '🔥', '😋'],
-    isHot: true,
-    isNew: false
-  },
-  {
-    id: 8,
-    name: '宫保虾仁',
-    description: '虾仁鲜嫩，花生酥脆，麻辣鲜香，口感丰富',
-    price: 68,
-    originalPrice: 78,
-    status: 1,
-    image: 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E5%AE%AB%E4%BF%9D%E8%99%BE%E4%BB%81%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd',
-    tags: ['招牌菜', '厨师推荐'],
-    emojis: ['🦐', '🌶️', '😋'],
-    isHot: false,
-    isNew: true
-  }
-])
+const getCategoryName = (category: number) => {
+  const item = categoryList.find(c => c.value === category)
+  return item ? item.label : '未知'
+}
 
-const getTagColor = (tag: string) => {
-  const colorMap: Record<string, string> = {
-    '招牌菜': 'blue',
-    '热门推荐': 'red',
-    '新品上市': 'green',
-    '限时特惠': 'orange',
-    '厨师推荐': 'cyan'
+const getCategoryColor = (category: number) => {
+  const colorMap: Record<number, string> = {
+    1: 'red',
+    2: 'blue',
+    3: 'orange',
+    4: 'green',
+    5: 'cyan',
+    6: 'gold',
+    7: 'purple',
+    8: 'default'
   }
-  return colorMap[tag] || 'default'
+  return colorMap[category] || 'default'
+}
+
+const getDefaultImage = () => {
+  return 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E7%B2%BE%E7%BE%8E%E8%8F%9C%E5%93%81%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd'
+}
+
+const loadFoodList = async () => {
+  loading.value = true
+  try {
+    const params: Record<string, any> = {
+      page: currentPage.value,
+      pageSize: pageSize.value
+    }
+    if (searchForm.category !== null) params.category = searchForm.category
+    if (searchForm.status !== null) params.status = searchForm.status
+    if (searchForm.keyword) params.keyword = searchForm.keyword
+
+    const res = await getFoodList(params)
+    if (res.code === 200) {
+      foodList.value = res.data.list
+      setTotal(res.data.total)
+    }
+  } catch (error) {
+    Message.error('菜品列表加载失败')
+    console.error('菜品列表加载失败:', error)
+  } finally {
+    loading.value = false
+  }
 }
 
 const handleSearch = () => {
-  Message.info('正在搜索...')
   currentPage.value = 1
+  loadFoodList()
+  Message.info('正在搜索...')
 }
 
 const handleReset = () => {
-  searchForm.category = ''
-  searchForm.status = ''
+  searchForm.category = null
+  searchForm.status = null
   searchForm.tag = ''
-  searchForm.name = ''
+  searchForm.keyword = ''
   currentPage.value = 1
+  loadFoodList()
   Message.info('已重置搜索条件')
 }
 
@@ -453,119 +369,78 @@ const handleSync = () => {
   })
 }
 
-const resetForm = () => {
-  foodForm.name = ''
-  foodForm.category = ''
-  foodForm.price = 0
-  foodForm.originalPrice = null
-  foodForm.description = ''
-  foodForm.image = ''
-  foodForm.tags = []
-  foodForm.status = 1
-  foodForm.isHot = false
-  foodForm.isNew = false
-  foodForm.emojis = []
-  foodForm.id = undefined
-}
-
-const handleAdd = () => {
-  isEdit.value = false
-  resetForm()
-  showFoodModal.value = true
-}
-
-const handleEdit = (food: FoodItem) => {
-  isEdit.value = true
+const handleEdit = (row: FoodItem) => {
   resetForm()
   
-  foodForm.id = food.id
-  foodForm.name = food.name
-  foodForm.description = food.description
-  foodForm.price = food.price
-  foodForm.originalPrice = food.originalPrice
-  foodForm.image = food.image
-  foodForm.tags = [...food.tags]
-  foodForm.status = food.status
-  foodForm.isHot = food.isHot
-  foodForm.isNew = food.isNew
-  foodForm.emojis = [...food.emojis]
+  foodForm.id = row.id
+  foodForm.name = row.name
+  foodForm.category = row.category
+  foodForm.price = row.price
+  foodForm.stock = row.stock
+  foodForm.description = row.description
+  foodForm.image = row.image
+  foodForm.status = row.status
   
-  showFoodModal.value = true
+  openEditModal()
 }
 
-const handleCancel = () => {
-  Modal.confirm({
-    title: '确认取消',
-    content: isEdit.value ? '确定要取消编辑吗？已修改的内容将不会保存。' : '确定要取消添加吗？',
-    onOk: () => {
-      showFoodModal.value = false
-      resetForm()
+const handleSubmit = () => {
+  formRef.value.validate(async (valid: boolean) => {
+    if (!valid) return
+    
+    startSubmit()
+    
+    try {
+      const data = {
+        name: foodForm.name,
+        category: foodForm.category,
+        price: foodForm.price,
+        stock: foodForm.stock,
+        description: foodForm.description,
+        image: foodForm.image || getDefaultImage(),
+        status: foodForm.status
+      }
+      
+      let res
+      if (isEdit.value && foodForm.id) {
+        res = await updateFood(foodForm.id, data)
+      } else {
+        res = await createFood(data)
+      }
+      
+      if (res.code === 200) {
+        finishSubmit(true, isEdit.value ? '菜品修改成功' : '菜品添加成功')
+        loadFoodList()
+        resetForm()
+      } else {
+        Message.error(res.message || '操作失败')
+        finishSubmit(false)
+      }
+    } catch (error: any) {
+      Message.error(error.message || '操作失败')
+      finishSubmit(false)
+      console.error('菜品操作失败:', error)
     }
   })
 }
 
-const handleSubmit = () => {
-  formRef.value.validate((valid: boolean) => {
-    if (!valid) return
-    
-    submitLoading.value = true
-    
-    setTimeout(() => {
-      if (isEdit.value && foodForm.id) {
-        const index = foodList.value.findIndex((item: FoodItem) => item.id === foodForm.id)
-        if (index !== -1) {
-          foodList.value[index] = {
-            id: foodForm.id,
-            name: foodForm.name,
-            description: foodForm.description,
-            price: foodForm.price,
-            originalPrice: foodForm.originalPrice,
-            status: foodForm.status,
-            image: foodForm.image || getDefaultImage(),
-            tags: foodForm.tags,
-            emojis: foodForm.emojis,
-            isHot: foodForm.isHot,
-            isNew: foodForm.isNew
-          }
-          Message.success('菜品修改成功')
-        }
+const handleToggleStatus = (row: FoodItem) => {
+  toggleStatus(row, async (item) => {
+    try {
+      const res = await updateFood(item.id, { status: item.status })
+      if (res.code === 200) {
+        Message.success(item.status === 1 ? '上架成功' : '下架成功')
+        loadFoodList()
       } else {
-        const newFood: FoodItem = {
-          id: Date.now(),
-          name: foodForm.name,
-          description: foodForm.description,
-          price: foodForm.price,
-          originalPrice: foodForm.originalPrice,
-          status: foodForm.status,
-          image: foodForm.image || getDefaultImage(),
-          tags: foodForm.tags,
-          emojis: foodForm.emojis,
-          isHot: foodForm.isHot,
-          isNew: foodForm.isNew
-        }
-        foodList.value.unshift(newFood)
-        total.value++
-        Message.success('菜品添加成功')
+        Message.error(res.message || '操作失败')
+        item.status = item.status === 1 ? 0 : 1
       }
-      
-      submitLoading.value = false
-      showFoodModal.value = false
-      resetForm()
-    }, 1000)
+    } catch (error) {
+      Message.error('操作失败')
+      item.status = item.status === 1 ? 0 : 1
+      console.error('更新状态失败:', error)
+    }
   })
-}
-
-const getDefaultImage = () => {
-  return 'https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt=%E7%BE%8E%E9%A3%9F%E5%86%99%E7%9C%9F%E6%9E%AA%E5%86%99%E7%9A%84%E7%B2%BE%E7%BE%8E%E8%8F%9C%E5%93%81%EF%BC%8C%E8%89%B2%E6%B3%BD%E9%B2%9C%E8%89%B3%EF%BC%8C%E6%94%BE%E5%9C%A8%E7%99%BD%E8%89%B2%E7%9A%84%E9%93%AD%E7%93%B7%E4%B8%AD%EF%BC%8C%E8%83%8C%E6%99%AF%E6%98%AF%E5%AE%B4%E4%B8%93%E6%A1%8C%E9%9D%A2&image_size=square_hd'
-}
-
-const toggleEmoji = (emoji: string) => {
-  const index = foodForm.emojis.indexOf(emoji)
-  if (index > -1) {
-    foodForm.emojis.splice(index, 1)
-  } else {
-    foodForm.emojis.push(emoji)
-  }
 }
 
 const handleImageUpload = (event: Event) => {
@@ -583,24 +458,237 @@ const clearImage = () => {
   foodForm.image = ''
 }
 
-const handleToggleStatus = (food: FoodItem) => {
-  const action = food.status === 1 ? '下架' : '上架'
-  Modal.confirm({
-    title: `${action}确认`,
-    content: `确定要${action}菜品【${food.name}】吗？`,
-    onOk: () => {
-      food.status = food.status === 1 ? 0 : 1
-      Message.success(`${action}成功`)
-    }
-  })
-}
+watch([currentPage, pageSize], () => {
+  loadFoodList()
+})
 
-const handlePageChange = (page: number) => {
-  currentPage.value = page
-}
-
-const handlePageSizeChange = (size: number) => {
-  pageSize.value = size
-  currentPage.value = 1
-}
+onMounted(() => {
+  loadFoodList()
+})
 </script>
+
+<style scoped lang="scss">
+.food-manage {
+  width: 100%;
+}
+
+.search-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.search-form {
+  margin-bottom: 16px;
+}
+
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.search-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.food-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.food-card {
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+  
+  &:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    transform: translateY(-4px);
+  }
+}
+
+.card-image {
+  position: relative;
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+  }
+  
+  &:hover img {
+    transform: scale(1.05);
+  }
+  
+  .tag {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    
+    &.hot {
+      background: linear-gradient(135deg, #ff6b6b 0%, #ff8e8e 100%);
+      color: #fff;
+    }
+    
+    &.new {
+      background: linear-gradient(135deg, #4ecdc4 0%, #7fdbda 100%);
+      color: #fff;
+    }
+  }
+}
+
+.card-content {
+  padding: 16px;
+}
+
+.food-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.food-desc {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.food-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.food-price {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.price-symbol {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ff4d4f;
+}
+
+.price-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ff4d4f;
+}
+
+.food-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.image-upload {
+  display: flex;
+  gap: 16px;
+}
+
+.image-preview {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e8e8e8;
+  
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  
+  .image-actions {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 8px;
+    background: rgba(0, 0, 0, 0.5);
+    text-align: center;
+  }
+}
+
+.image-placeholder {
+  width: 120px;
+  height: 120px;
+  border: 1px dashed #d9d9d9;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #bfbfbf;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  position: relative;
+  
+  &:hover {
+    border-color: #1890ff;
+    color: #1890ff;
+  }
+  
+  .file-input {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.delete-name {
+  font-weight: 600;
+  color: #ff4d4f;
+}
+</style>

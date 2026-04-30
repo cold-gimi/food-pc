@@ -32,3 +32,19 @@ export interface StaffListResponse {
 export function getStaffList(params?: StaffListParams) {
   return request.get<StaffListResponse>('/api/staff/list', { params })
 }
+
+export function getStaffDetail(id: number) {
+  return request.get<StaffItem>(`/api/staff/${id}`)
+}
+
+export function createStaff(data: Partial<StaffItem>) {
+  return request.post('/api/staff', data)
+}
+
+export function updateStaff(id: number, data: Partial<StaffItem>) {
+  return request.put(`/api/staff/${id}`, data)
+}
+
+export function deleteStaff(id: number) {
+  return request.delete(`/api/staff/${id}`)
+}

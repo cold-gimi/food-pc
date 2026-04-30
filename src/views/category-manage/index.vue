@@ -3,6 +3,7 @@
     <div class="table-section">
       <div class="table-header">
         <Button type="primary" icon="ios-add" @click="handleAdd">添加分类</Button>
+        <Button type="default" icon="ios-refresh" @click="loadCategoryList">刷新</Button>
       </div>
       <Table
         :columns="columns"
@@ -43,6 +44,14 @@
               @click="handleToggleStatus(row)"
               :title="row.status === 1 ? '禁用' : '启用'"
             />
+            <Button
+              type="text"
+              size="small"
+              icon="ios-trash"
+              class="delete-btn"
+              @click="handleDelete(row)"
+              title="删除"
+            />
           </div>
         </template>
       </Table>
@@ -64,6 +73,7 @@
       v-model="showCategoryModal"
       :title="isEdit ? '编辑分类' : '添加分类'"
       width="500px"
+      @on-ok="handleSubmit"
       :mask-closable="false"
     >
       <Form
@@ -99,31 +109,23 @@
           </RadioGroup>
         </FormItem>
       </Form>
-      <div slot="footer">
-        <Button @click="handleCancel">取消</Button>
-        <Button type="primary" :loading="submitLoading" @click="handleSubmit">
-          {{ isEdit ? '保存修改' : '确认添加' }}
-        </Button>
-      </div>
     </Modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue'
-import { Message } from 'view-ui-plus'
+import { ref, reactive, watch, onMounted } from 'vue'
+import { Message, Modal } from 'view-ui-plus'
 import { usePagination } from '@/composables/usePagination'
 import { useModal } from '@/composables/useModal'
 import { useToggleStatus } from '@/composables/useToggleStatus'
-
-interface CategoryItem {
-  id: number
-  name: string
-  description: string
-  sort: number
-  status: number
-  createTime: string
-}
+import {
+  getCategoryList,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  type CategoryItem
+} from '@/api/category'
 
 interface CategoryForm {
   id?: number
@@ -142,9 +144,9 @@ const {
   handlePageChange,
   handlePageSizeChange,
   setTotal
-} = usePagination(10, 8)
+} = usePagination(10, 0)
 
-const { handleToggleStatus } = useToggleStatus({
+const { handleToggleStatus: toggleStatus } = useToggleStatus({
   enableAction: '启用',
   disableAction: '禁用'
 })
@@ -157,11 +159,11 @@ const categoryForm = reactive<CategoryForm>({
 })
 
 const resetForm = () => {
+  categoryForm.id = undefined
   categoryForm.name = ''
   categoryForm.description = ''
   categoryForm.sort = 0
   categoryForm.status = 1
-  categoryForm.id = undefined
 }
 
 const {
@@ -193,6 +195,12 @@ const formRules = {
 
 const columns = [
   {
+    title: 'ID',
+    key: 'id',
+    width: 80,
+    align: 'center'
+  },
+  {
     title: '排序',
     key: 'sort',
     width: 120,
@@ -222,85 +230,40 @@ const columns = [
   },
   {
     title: '创建时间',
-    key: 'createTime',
+    key: 'createdAt',
     minWidth: 180
   },
   {
     title: '操作',
     key: 'action',
-    width: 120,
+    width: 180,
     align: 'center',
     fixed: 'right',
     slot: 'action'
   }
 ]
 
-const categoryList = ref<CategoryItem[]>([
-  {
-    id: 1,
-    name: '川菜',
-    description: '经典川菜系列，麻辣鲜香',
-    sort: 1,
-    status: 1,
-    createTime: '2024-01-15 10:30:00'
-  },
-  {
-    id: 2,
-    name: '粤菜',
-    description: '清淡可口，注重原味',
-    sort: 2,
-    status: 1,
-    createTime: '2024-01-15 10:35:00'
-  },
-  {
-    id: 3,
-    name: '湘菜',
-    description: '香辣可口，下饭神器',
-    sort: 3,
-    status: 1,
-    createTime: '2024-01-15 10:40:00'
-  },
-  {
-    id: 4,
-    name: '鲁菜',
-    description: '历史悠久，技法丰富',
-    sort: 4,
-    status: 0,
-    createTime: '2024-01-15 10:45:00'
-  },
-  {
-    id: 5,
-    name: '苏菜',
-    description: '清新雅丽，刀工精细',
-    sort: 5,
-    status: 1,
-    createTime: '2024-01-15 10:50:00'
-  },
-  {
-    id: 6,
-    name: '浙菜',
-    description: '清香脆嫩，注重原味',
-    sort: 6,
-    status: 1,
-    createTime: '2024-01-15 10:55:00'
-  },
-  {
-    id: 7,
-    name: '闽菜',
-    description: '鲜香清淡，注重汤品',
-    sort: 7,
-    status: 1,
-    createTime: '2024-01-15 11:00:00'
-  },
-  {
-    id: 8,
-    name: '徽菜',
-    description: '重油重色，讲究火功',
-    sort: 8,
-    status: 0,
-    createTime: '2024-01-15 11:05:00'
+const categoryList = ref<CategoryItem[]>([])
+
+const loadCategoryList = async () => {
+  loading.value = true
+  try {
+    const params = {
+      page: currentPage.value,
+      pageSize: pageSize.value
+    }
+    const res = await getCategoryList(params)
+    if (res.code === 200) {
+      categoryList.value = res.data.list
+      setTotal(res.data.total)
+    }
+  } catch (error) {
+    Message.error('分类列表加载失败')
+    console.error('分类列表加载失败:', error)
+  } finally {
+    loading.value = false
   }
-])
+}
 
 const handleAdd = () => {
   resetForm()
@@ -321,51 +284,153 @@ const handleEdit = (row: CategoryItem) => {
 }
 
 const handleSubmit = () => {
-  formRef.value.validate((valid: boolean) => {
+  formRef.value.validate(async (valid: boolean) => {
     if (!valid) return
     
     startSubmit()
     
-    setTimeout(() => {
-      if (isEdit.value && categoryForm.id) {
-        const index = categoryList.value.findIndex((item: CategoryItem) => item.id === categoryForm.id)
-        if (index !== -1) {
-          categoryList.value[index] = {
-            ...categoryList.value[index],
-            name: categoryForm.name,
-            description: categoryForm.description,
-            sort: categoryForm.sort,
-            status: categoryForm.status
-          }
-          finishSubmit(true, '分类修改成功')
-          resetForm()
-        }
-      } else {
-        const newCategory: CategoryItem = {
-          id: Date.now(),
-          name: categoryForm.name,
-          description: categoryForm.description,
-          sort: categoryForm.sort,
-          status: categoryForm.status,
-          createTime: new Date().toLocaleString('zh-CN', {
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit'
-          }).replace(/\//g, '-')
-        }
-        categoryList.value.push(newCategory)
-        setTotal(total.value + 1)
-        finishSubmit(true, '分类添加成功')
-        resetForm()
+    try {
+      const data = {
+        name: categoryForm.name,
+        description: categoryForm.description,
+        sort: categoryForm.sort,
+        status: categoryForm.status
       }
-    }, 1000)
+      
+      let res
+      if (isEdit.value && categoryForm.id) {
+        res = await updateCategory(categoryForm.id, data)
+      } else {
+        res = await createCategory(data)
+      }
+      
+      if (res.code === 200) {
+        finishSubmit(true, isEdit.value ? '分类修改成功' : '分类添加成功')
+        loadCategoryList()
+        resetForm()
+      } else {
+        Message.error(res.message || '操作失败')
+        finishSubmit(false)
+      }
+    } catch (error: any) {
+      Message.error(error.message || '操作失败')
+      finishSubmit(false)
+      console.error('分类操作失败:', error)
+    }
   })
 }
 
-const handleSortChange = (row: CategoryItem) => {
-  Message.success(`排序已更新为 ${row.sort}`)
+const handleToggleStatus = async (row: CategoryItem) => {
+  toggleStatus(row, async (item) => {
+    try {
+      const res = await updateCategory(item.id, { status: item.status })
+      if (res.code === 200) {
+        Message.success(item.status === 1 ? '启用成功' : '禁用成功')
+        loadCategoryList()
+      } else {
+        Message.error(res.message || '操作失败')
+        item.status = item.status === 1 ? 0 : 1
+      }
+    } catch (error) {
+      Message.error('操作失败')
+      item.status = item.status === 1 ? 0 : 1
+      console.error('更新状态失败:', error)
+    }
+  })
 }
+
+const handleSortChange = async (row: CategoryItem) => {
+  try {
+    const res = await updateCategory(row.id, { sort: row.sort })
+    if (res.code === 200) {
+      Message.success(`排序已更新为 ${row.sort}`)
+      loadCategoryList()
+    } else {
+      Message.error(res.message || '更新排序失败')
+    }
+  } catch (error) {
+    Message.error('更新排序失败')
+    console.error('更新排序失败:', error)
+  }
+}
+
+const handleDelete = (row: CategoryItem) => {
+  Modal.confirm({
+    title: '删除确认',
+    content: `确定要删除分类【${row.name}】吗？`,
+    onOk: async () => {
+      try {
+        const res = await deleteCategory(row.id)
+        if (res.code === 200) {
+          Message.success('删除成功')
+          loadCategoryList()
+        } else {
+          Message.error(res.message || '删除失败')
+        }
+      } catch (error: any) {
+        Message.error(error.message || '删除失败')
+        console.error('删除分类失败:', error)
+      }
+    }
+  })
+}
+
+watch([currentPage, pageSize], () => {
+  loadCategoryList()
+})
+
+onMounted(() => {
+  loadCategoryList()
+})
 </script>
+
+<style scoped lang="scss">
+.category-manage {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+
+  .table-section {
+    .table-header {
+      display: flex;
+      justify-content: flex-start;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .action-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+
+      .edit-btn {
+        color: #2d8cf0;
+      }
+
+      .disable-btn {
+        color: #ed4014;
+      }
+
+      .enable-btn {
+        color: #19be6b;
+      }
+
+      .delete-btn {
+        color: #ed4014;
+      }
+    }
+
+    .pagination-container {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+
+  .form-tip {
+    font-size: 12px;
+    color: #999;
+    margin-top: 4px;
+  }
+}
+</style>

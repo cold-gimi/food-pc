@@ -11,6 +11,7 @@ export interface RefundItem {
   customerPhone: string
   createdAt: string
   handledAt: string
+  rejectReason?: string
 }
 
 export interface RefundListParams {
@@ -31,4 +32,20 @@ export interface RefundListResponse {
 
 export function getRefundList(params?: RefundListParams) {
   return request.get<RefundListResponse>('/api/refund/list', { params })
+}
+
+export function getRefundDetail(id: number) {
+  return request.get<RefundItem>(`/api/refund/${id}`)
+}
+
+export function createRefund(data: Partial<RefundItem>) {
+  return request.post('/api/refund', data)
+}
+
+export function updateRefund(id: number, data: Partial<RefundItem>) {
+  return request.put(`/api/refund/${id}`, data)
+}
+
+export function deleteRefund(id: number) {
+  return request.delete(`/api/refund/${id}`)
 }

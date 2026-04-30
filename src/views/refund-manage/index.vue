@@ -12,36 +12,36 @@
         </div>
       </div>
 
-      <div class="stat-card refunded">
+      <div class="stat-card approved">
         <div class="card-icon">
           <Icon type="ios-checkmark-circle" :size="32" />
         </div>
         <div class="card-content">
-          <div class="card-title">本月已退款</div>
-          <div class="card-value">{{ stats.refunded }}</div>
-          <div class="card-desc">笔退款订单</div>
+          <div class="card-title">已通过</div>
+          <div class="card-value">{{ stats.approved }}</div>
+          <div class="card-desc">笔通过退款</div>
         </div>
       </div>
 
-      <div class="stat-card amount">
+      <div class="stat-card rejected">
         <div class="card-icon">
-          <Icon type="ios-cash" :size="32" />
+          <Icon type="ios-close-circle" :size="32" />
         </div>
         <div class="card-content">
-          <div class="card-title">本月退款金额</div>
-          <div class="card-value">¥{{ formatNumber(stats.refundAmount) }}</div>
-          <div class="card-desc">较上月 <span class="up">+{{ stats.amountGrowth }}%</span></div>
+          <div class="card-title">已拒绝</div>
+          <div class="card-value">{{ stats.rejected }}</div>
+          <div class="card-desc">笔拒绝退款</div>
         </div>
       </div>
 
-      <div class="stat-card rate">
+      <div class="stat-card total">
         <div class="card-icon">
           <Icon type="ios-pie" :size="32" />
         </div>
         <div class="card-content">
-          <div class="card-title">退款率</div>
-          <div class="card-value">{{ stats.refundRate }}%</div>
-          <div class="card-desc">较上月 <span class="down">-{{ stats.rateChange }}%</span></div>
+          <div class="card-title">总退款金额</div>
+          <div class="card-value">¥{{ formatNumber(stats.totalAmount) }}</div>
+          <div class="card-desc">累计退款金额</div>
         </div>
       </div>
     </div>
@@ -49,21 +49,14 @@
     <div class="action-bar">
       <div class="action-left">
         <Input
-          v-model="searchForm.orderNo"
-          placeholder="请输入订单号搜索"
+          v-model="searchForm.keyword"
+          placeholder="请输入订单号/姓名搜索"
           clearable
           style="width: 260px"
           @on-keydown.enter="handleSearch"
         >
           <Button slot="append" icon="ios-search" @click="handleSearch"></Button>
         </Input>
-        <DatePicker
-          v-model="searchForm.dateRange"
-          type="daterange"
-          placeholder="选择日期范围"
-          style="width: 260px"
-          @on-change="handleSearch"
-        />
         <Button type="primary" icon="ios-refresh" @click="handleReset">重置</Button>
       </div>
     </div>
@@ -95,14 +88,14 @@
             </span>
           </template>
           <template #status="{ row }">
-            <Tag :color="getStatusColor(row.status)">{{ row.status }}</Tag>
+            <Tag :color="getStatusColor(row.status)">{{ getStatusText(row.status) }}</Tag>
           </template>
           <template #refundAmount="{ row }">
             <span class="refund-amount">-¥{{ formatNumber(row.refundAmount) }}</span>
           </template>
           <template #action="{ row }">
             <Button
-              v-if="row.status === '待处理'"
+              v-if="row.status === 'pending'"
               type="success"
               size="small"
               @click="handleApprove(row)"
@@ -110,7 +103,7 @@
               通过
             </Button>
             <Button
-              v-if="row.status === '待处理'"
+              v-if="row.status === 'pending'"
               type="error"
               size="small"
               style="margin-left: 8px"
@@ -130,9 +123,9 @@
         </Table>
         <div class="pagination-wrapper">
           <Page
-            :total="pagination.total"
-            :page-size="pagination.pageSize"
-            :current="pagination.current"
+            :total="total"
+            :page-size="pageSize"
+            :current="currentPage"
             show-total
             show-elevator
             show-sizer
@@ -158,16 +151,28 @@
               <span class="detail-value">{{ currentDetail.orderNo }}</span>
             </div>
             <div class="detail-item">
+              <span class="detail-label">退款单号：</span>
+              <span class="detail-value">{{ currentDetail.refundNo }}</span>
+            </div>
+            <div class="detail-item">
               <span class="detail-label">退款状态：</span>
-              <Tag :color="getStatusColor(currentDetail.status)">{{ currentDetail.status }}</Tag>
+              <Tag :color="getStatusColor(currentDetail.status)">{{ getStatusText(currentDetail.status) }}</Tag>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">申请人：</span>
+              <span class="detail-value">{{ currentDetail.customerName }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">联系电话：</span>
+              <span class="detail-value">{{ currentDetail.customerPhone }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">申请时间：</span>
-              <span class="detail-value">{{ currentDetail.applyTime }}</span>
+              <span class="detail-value">{{ currentDetail.createdAt }}</span>
             </div>
             <div class="detail-item">
               <span class="detail-label">处理时间：</span>
-              <span class="detail-value">{{ currentDetail.handleTime || '--' }}</span>
+              <span class="detail-value">{{ currentDetail.handledAt || '--' }}</span>
             </div>
           </div>
         </div>
@@ -176,20 +181,8 @@
           <div class="detail-title">退款信息</div>
           <div class="detail-grid">
             <div class="detail-item">
-              <span class="detail-label">订单金额：</span>
-              <span class="detail-value">¥{{ formatNumber(currentDetail.orderAmount) }}</span>
-            </div>
-            <div class="detail-item">
               <span class="detail-label">退款金额：</span>
               <span class="detail-value refund-amount">-¥{{ formatNumber(currentDetail.refundAmount) }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">退款方式：</span>
-              <span class="detail-value">{{ currentDetail.refundMethod }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="detail-label">申请人：</span>
-              <span class="detail-value">{{ currentDetail.applicant }}</span>
             </div>
           </div>
         </div>
@@ -205,10 +198,10 @@
         </div>
       </div>
       <div slot="footer">
-        <Button v-if="currentDetail?.status === '待处理'" type="success" @click="handleApprove(currentDetail)">
+        <Button v-if="currentDetail?.status === 'pending'" type="success" @click="handleApprove(currentDetail)">
           通过
         </Button>
-        <Button v-if="currentDetail?.status === '待处理'" type="error" style="margin-left: 8px" @click="openRejectModal">
+        <Button v-if="currentDetail?.status === 'pending'" type="error" style="margin-left: 8px" @click="openRejectModal">
           拒绝
         </Button>
         <Button @click="showDetailModal = false">关闭</Button>
@@ -236,30 +229,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { Message, Modal } from 'view-ui-plus'
+import { usePagination } from '@/composables/usePagination'
+import {
+  getRefundList,
+  updateRefund,
+  deleteRefund,
+  type RefundItem
+} from '@/api/refund'
 
 interface RefundStats {
   pending: number
-  refunded: number
-  refundAmount: number
-  amountGrowth: number
-  refundRate: number
-  rateChange: number
-}
-
-interface RefundRecord {
-  id: number
-  orderNo: string
-  status: string
-  orderAmount: number
-  refundAmount: number
-  refundMethod: string
-  applicant: string
-  applyTime: string
-  handleTime?: string
-  reason: string
-  rejectReason?: string
+  approved: number
+  rejected: number
+  totalAmount: number
 }
 
 interface TabItem {
@@ -272,62 +256,59 @@ const activeTab = ref('pending')
 const tableLoading = ref(false)
 const showDetailModal = ref(false)
 const showRejectModal = ref(false)
-const currentDetail = ref<RefundRecord | null>(null)
+const currentDetail = ref<RefundItem | null>(null)
+const tableList = ref<RefundItem[]>([])
+const allStats = ref<RefundStats>({
+  pending: 0,
+  approved: 0,
+  rejected: 0,
+  totalAmount: 0
+})
+
+const {
+  currentPage,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
+  setTotal
+} = usePagination(10, 0)
 
 const searchForm = reactive({
-  orderNo: '',
-  dateRange: [] as string[]
+  keyword: ''
 })
 
 const rejectForm = reactive({
   reason: ''
 })
 
-const stats = reactive<RefundStats>({
-  pending: 12,
-  refunded: 86,
-  refundAmount: 25680.50,
-  amountGrowth: 12.5,
-  refundRate: 3.2,
-  rateChange: 0.5
-})
+const stats = computed<RefundStats>(() => {
+  let pending = 0
+  let approved = 0
+  let rejected = 0
+  let totalAmount = 0
 
-const pagination = reactive({
-  current: 1,
-  pageSize: 10,
-  total: 0
-})
+  tableList.value.forEach(item => {
+    if (item.status === 'pending') pending++
+    else if (item.status === 'approved' || item.status === 'completed') {
+      approved++
+      totalAmount += item.refundAmount
+    }
+    else if (item.status === 'rejected') rejected++
+  })
 
-const pendingData = ref<RefundRecord[]>([
-  { id: 1, orderNo: 'TK202404290001', status: '待处理', orderAmount: 1280.00, refundAmount: 1280.00, refundMethod: '原路退回', applicant: '张三', applyTime: '2024-04-29 14:30:00', reason: '顾客要求退款，菜品不合口味' },
-  { id: 2, orderNo: 'TK202404290002', status: '待处理', orderAmount: 850.00, refundAmount: 425.00, refundMethod: '原路退回', applicant: '李四', applyTime: '2024-04-29 13:20:00', reason: '部分菜品退款，有一道菜没做好' },
-  { id: 3, orderNo: 'TK202404290003', status: '待处理', orderAmount: 2560.00, refundAmount: 2560.00, refundMethod: '原路退回', applicant: '王五', applyTime: '2024-04-29 12:15:00', reason: '整单退款，顾客临时有事取消' },
-  { id: 4, orderNo: 'TK202404290004', status: '待处理', orderAmount: 680.00, refundAmount: 680.00, refundMethod: '原路退回', applicant: '赵六', applyTime: '2024-04-29 11:45:00', reason: '菜品卫生问题，要求退款' },
-  { id: 5, orderNo: 'TK202404290005', status: '待处理', orderAmount: 1580.00, refundAmount: 790.00, refundMethod: '原路退回', applicant: '孙七', applyTime: '2024-04-29 10:30:00', reason: '部分退款，菜品分量不足' },
-])
-
-const refundedData = ref<RefundRecord[]>([
-  { id: 1, orderNo: 'TK202404280001', status: '已退款', orderAmount: 980.00, refundAmount: 980.00, refundMethod: '原路退回', applicant: '周八', applyTime: '2024-04-28 16:30:00', handleTime: '2024-04-28 16:45:00', reason: '顾客要求退款' },
-  { id: 2, orderNo: 'TK202404280002', status: '已退款', orderAmount: 1280.00, refundAmount: 640.00, refundMethod: '原路退回', applicant: '吴九', applyTime: '2024-04-28 14:20:00', handleTime: '2024-04-28 14:35:00', reason: '部分菜品退款' },
-  { id: 3, orderNo: 'TK202404280003', status: '已退款', orderAmount: 3560.00, refundAmount: 3560.00, refundMethod: '原路退回', applicant: '郑十', applyTime: '2024-04-28 12:15:00', handleTime: '2024-04-28 12:30:00', reason: '整单退款' },
-  { id: 4, orderNo: 'TK202404270001', status: '已退款', orderAmount: 580.00, refundAmount: 580.00, refundMethod: '原路退回', applicant: '冯一', applyTime: '2024-04-27 18:30:00', handleTime: '2024-04-27 18:45:00', reason: '菜品问题退款' },
-  { id: 5, orderNo: 'TK202404270002', status: '已退款', orderAmount: 2180.00, refundAmount: 2180.00, refundMethod: '原路退回', applicant: '陈二', applyTime: '2024-04-27 15:00:00', handleTime: '2024-04-27 15:20:00', reason: '顾客取消订单' },
-])
-
-const rejectedData = ref<RefundRecord[]>([
-  { id: 1, orderNo: 'TK202404260001', status: '已拒绝', orderAmount: 680.00, refundAmount: 680.00, refundMethod: '原路退回', applicant: '褚三', applyTime: '2024-04-26 10:30:00', handleTime: '2024-04-26 11:00:00', reason: '顾客要求退款', rejectReason: '已过退款时效，订单已完成超过48小时' },
-  { id: 2, orderNo: 'TK202404250001', status: '已拒绝', orderAmount: 1280.00, refundAmount: 1280.00, refundMethod: '原路退回', applicant: '卫四', applyTime: '2024-04-25 14:00:00', handleTime: '2024-04-25 14:30:00', reason: '菜品口味问题', rejectReason: '经核实，顾客已食用大部分菜品，不符合退款条件' },
-])
-
-const allData = computed<RefundRecord[]>(() => {
-  return [...pendingData.value, ...refundedData.value, ...rejectedData.value]
+  return {
+    pending,
+    approved,
+    rejected,
+    totalAmount
+  }
 })
 
 const tabList = computed<TabItem[]>(() => [
-  { label: '待处理', value: 'pending', count: pendingData.value.length },
-  { label: '已退款', value: 'refunded', count: refundedData.value.length },
-  { label: '已拒绝', value: 'rejected', count: rejectedData.value.length },
-  { label: '全部', value: 'all', count: allData.value.length }
+  { label: '待处理', value: 'pending', count: stats.value.pending },
+  { label: '已通过', value: 'approved', count: stats.value.approved },
+  { label: '已拒绝', value: 'rejected', count: stats.value.rejected }
 ])
 
 const columns = [
@@ -345,33 +326,26 @@ const columns = [
     slot: 'orderNo'
   },
   {
-    title: '订单金额',
-    key: 'orderAmount',
-    minWidth: 120,
-    align: 'right',
-    render: (_h: any, params: any) => `¥${formatNumber(params.row.orderAmount)}`
-  },
-  {
     title: '退款金额',
     key: 'refundAmount',
-    minWidth: 160,
+    minWidth: 140,
     align: 'right',
     slot: 'refundAmount'
   },
   {
-    title: '退款方式',
-    key: 'refundMethod',
+    title: '申请人',
+    key: 'customerName',
+    minWidth: 100
+  },
+  {
+    title: '联系电话',
+    key: 'customerPhone',
     minWidth: 120
   },
   {
-    title: '申请人',
-    key: 'applicant',
-    minWidth: 90
-  },
-  {
     title: '申请时间',
-    key: 'applyTime',
-    minWidth: 150
+    key: 'createdAt',
+    minWidth: 160
   },
   {
     title: '状态',
@@ -382,7 +356,7 @@ const columns = [
   {
     title: '操作',
     key: 'action',
-    width: 220,
+    width: 200,
     slot: 'action',
     align: 'center',
     fixed: 'right'
@@ -390,31 +364,42 @@ const columns = [
 ]
 
 const currentTableData = computed(() => {
-  const dataMap: Record<string, RefundRecord[]> = {
-    pending: pendingData.value,
-    refunded: refundedData.value,
-    rejected: rejectedData.value,
-    all: allData.value
+  if (activeTab.value === 'all') {
+    return tableList.value
   }
-  return dataMap[activeTab.value] || []
+  if (activeTab.value === 'approved') {
+    return tableList.value.filter(item => item.status === 'approved' || item.status === 'completed')
+  }
+  return tableList.value.filter(item => item.status === activeTab.value)
 })
 
 const formatNumber = (num: number): string => {
   return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-const getStatusColor = (status: string): string => {
-  const colorMap: Record<string, string> = {
-    '待处理': 'warning',
-    '已退款': 'success',
-    '已拒绝': 'error'
+const getStatusText = (status: string): string => {
+  const map: Record<string, string> = {
+    'pending': '待处理',
+    'approved': '已通过',
+    'rejected': '已拒绝',
+    'completed': '已完成'
   }
-  return colorMap[status] || 'default'
+  return map[status] || status
+}
+
+const getStatusColor = (status: string): string => {
+  const map: Record<string, string> = {
+    'pending': 'warning',
+    'approved': 'success',
+    'rejected': 'error',
+    'completed': 'success'
+  }
+  return map[status] || 'default'
 }
 
 const handleTabChange = (tab: string) => {
   activeTab.value = tab
-  pagination.current = 1
+  currentPage.value = 1
   loadTableData()
 }
 
@@ -423,49 +408,56 @@ const handleSearch = () => {
     content: '正在搜索...',
     duration: 1
   })
-  setTimeout(() => {
-    loadTableData()
-    Message.success('搜索完成')
-  }, 500)
+  currentPage.value = 1
+  loadTableData()
 }
 
 const handleReset = () => {
-  searchForm.orderNo = ''
-  searchForm.dateRange = []
-  pagination.current = 1
+  searchForm.keyword = ''
+  activeTab.value = 'pending'
+  currentPage.value = 1
   loadTableData()
   Message.info('已重置搜索条件')
 }
 
-const handleViewDetail = (row: RefundRecord) => {
+const handleViewDetail = (row: RefundItem) => {
   currentDetail.value = { ...row }
   showDetailModal.value = true
 }
 
-const handleApprove = (row: RefundRecord) => {
+const handleApprove = (row: RefundItem) => {
   Modal.confirm({
     title: '确认通过',
     content: `确定要通过订单【${row.orderNo}】的退款申请吗？`,
-    onOk: () => {
-      const index = pendingData.value.findIndex(item => item.id === row.id)
-      if (index !== -1) {
-        const item = { ...pendingData.value[index] }
-        item.status = '已退款'
-        item.handleTime = new Date().toLocaleString('zh-CN')
-        pendingData.value.splice(index, 1)
-        refundedData.value.unshift(item)
-        stats.pending--
-        stats.refunded++
+    onOk: async () => {
+      try {
+        const now = new Date()
+        const handledAt = now.toISOString().replace('T', ' ').substring(0, 19)
+        
+        const res = await updateRefund(row.id, { 
+          status: 'approved', 
+          handledAt 
+        })
+        
+        if (res.code === 200) {
+          if (currentDetail.value?.id === row.id) {
+            currentDetail.value.status = 'approved'
+            currentDetail.value.handledAt = handledAt
+          }
+          Message.success('退款已通过')
+          loadTableData()
+        } else {
+          Message.error(res.message || '操作失败')
+        }
+      } catch (error) {
+        Message.error('操作失败')
+        console.error('通过退款失败:', error)
       }
-      if (currentDetail.value?.id === row.id) {
-        currentDetail.value.status = '已退款'
-      }
-      Message.success('退款已通过')
     }
   })
 }
 
-const handleReject = (row: RefundRecord) => {
+const handleReject = (row: RefundItem) => {
   currentDetail.value = { ...row }
   rejectForm.reason = ''
   showRejectModal.value = true
@@ -477,7 +469,7 @@ const openRejectModal = () => {
   showRejectModal.value = true
 }
 
-const confirmReject = () => {
+const confirmReject = async () => {
   if (!rejectForm.reason.trim()) {
     Message.warning('请输入拒绝原因')
     return
@@ -486,41 +478,331 @@ const confirmReject = () => {
   const row = currentDetail.value
   if (!row) return
 
-  const index = pendingData.value.findIndex(item => item.id === row.id)
-  if (index !== -1) {
-    const item = { ...pendingData.value[index] }
-    item.status = '已拒绝'
-    item.handleTime = new Date().toLocaleString('zh-CN')
-    item.rejectReason = rejectForm.reason
-    pendingData.value.splice(index, 1)
-    rejectedData.value.unshift(item)
-    stats.pending--
+  try {
+    const now = new Date()
+    const handledAt = now.toISOString().replace('T', ' ').substring(0, 19)
+    
+    const res = await updateRefund(row.id, { 
+      status: 'rejected', 
+      handledAt,
+      rejectReason: rejectForm.reason
+    })
+    
+    if (res.code === 200) {
+      Message.success('已拒绝退款')
+      showRejectModal.value = false
+      loadTableData()
+    } else {
+      Message.error(res.message || '操作失败')
+    }
+  } catch (error) {
+    Message.error('操作失败')
+    console.error('拒绝退款失败:', error)
   }
-
-  Message.success('已拒绝退款')
-  showRejectModal.value = false
 }
 
-const handlePageChange = (page: number) => {
-  pagination.current = page
-  loadTableData()
-}
-
-const handlePageSizeChange = (size: number) => {
-  pagination.pageSize = size
-  pagination.current = 1
-  loadTableData()
-}
-
-const loadTableData = () => {
+const loadTableData = async () => {
   tableLoading.value = true
-  setTimeout(() => {
-    pagination.total = currentTableData.value.length
+  try {
+    const params: Record<string, any> = {
+      page: currentPage.value,
+      pageSize: pageSize.value
+    }
+    if (activeTab.value !== 'all' && activeTab.value !== 'approved') {
+      params.status = activeTab.value
+    }
+    if (activeTab.value === 'approved') {
+      params.status = 'approved'
+    }
+    if (searchForm.keyword) {
+      params.keyword = searchForm.keyword
+    }
+
+    const res = await getRefundList(params)
+    if (res.code === 200) {
+      tableList.value = res.data.list
+      setTotal(res.data.total)
+    }
+  } catch (error) {
+    Message.error('退款列表加载失败')
+    console.error('退款列表加载失败:', error)
+  } finally {
     tableLoading.value = false
-  }, 500)
+  }
 }
+
+watch([currentPage, pageSize], () => {
+  loadTableData()
+})
 
 onMounted(() => {
   loadTableData()
 })
 </script>
+
+<style scoped lang="scss">
+.refund-manage {
+  width: 100%;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  }
+  
+  &.pending {
+    background: linear-gradient(135deg, #fff7e6 0%, #fffbe6 100%);
+    border: 1px solid #ffe58f;
+  }
+  
+  &.approved {
+    background: linear-gradient(135deg, #f6ffed 0%, #f0fff0 100%);
+    border: 1px solid #b7eb8f;
+  }
+  
+  &.rejected {
+    background: linear-gradient(135deg, #fff1f0 0%, #fff5f5 100%);
+    border: 1px solid #ffa39e;
+  }
+  
+  &.total {
+    background: linear-gradient(135deg, #f0f7ff 0%, #e6f7ff 100%);
+    border: 1px solid #91d5ff;
+  }
+}
+
+.card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  .pending & {
+    background: #faad14;
+    color: #fff;
+  }
+  
+  .approved & {
+    background: #52c41a;
+    color: #fff;
+  }
+  
+  .rejected & {
+    background: #ff4d4f;
+    color: #fff;
+  }
+  
+  .total & {
+    background: #1890ff;
+    color: #fff;
+  }
+}
+
+.card-content {
+  flex: 1;
+}
+
+.card-title {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 6px;
+}
+
+.card-value {
+  font-size: 28px;
+  font-weight: 700;
+  
+  .pending & {
+    color: #faad14;
+  }
+  
+  .approved & {
+    color: #52c41a;
+  }
+  
+  .rejected & {
+    color: #ff4d4f;
+  }
+  
+  .total & {
+    color: #1890ff;
+  }
+}
+
+.card-desc {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+
+.action-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.action-left {
+  display: flex;
+  gap: 12px;
+}
+
+.record-section {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.custom-tabs {
+  display: flex;
+  border-bottom: 2px solid #f0f0f0;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.tab-item {
+  padding: 12px 24px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    color: #2d8cf0;
+  }
+  
+  &.active {
+    color: #2d8cf0;
+    font-weight: 600;
+  }
+}
+
+.tab-name {
+  font-size: 15px;
+}
+
+.tab-count {
+  background: #f0f0f0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #666;
+  
+  .tab-item.active & {
+    background: #2d8cf0;
+    color: #fff;
+  }
+}
+
+.tab-indicator {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #2d8cf0;
+}
+
+.table-container {
+  .pagination-wrapper {
+    margin-top: 20px;
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+.order-link {
+  color: #2d8cf0;
+  cursor: pointer;
+  
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.refund-amount {
+  color: #ff4d4f;
+  font-weight: 600;
+}
+
+.detail-content {
+  .detail-section {
+    margin-bottom: 24px;
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+  
+  .detail-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  
+  .detail-item {
+    display: flex;
+    align-items: center;
+    
+    .detail-label {
+      color: #666;
+      min-width: 80px;
+    }
+    
+    .detail-value {
+      color: #333;
+      font-weight: 500;
+      
+      &.refund-amount {
+        color: #ff4d4f;
+      }
+    }
+  }
+  
+  .detail-remark {
+    background: #fafafa;
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: #333;
+    line-height: 1.6;
+    
+    &.reject {
+      background: #fff1f0;
+      color: #ff4d4f;
+    }
+  }
+}
+
+.delete-name {
+  font-weight: 600;
+  color: #ff4d4f;
+}
+</style>

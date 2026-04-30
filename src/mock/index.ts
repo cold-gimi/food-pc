@@ -134,19 +134,137 @@ Mock.mock(/\/api\/food\/\d+/, 'delete', () => {
   })
 })
 
-Mock.mock(/\/api\/category\/list/, 'get', () => {
+const mockCategoryData = [
+  { id: 1, name: '川菜', description: '经典川菜系列，麻辣鲜香', sort: 1, status: 1, createdAt: '2024-01-15 10:30:00' },
+  { id: 2, name: '粤菜', description: '清淡可口，注重原味', sort: 2, status: 1, createdAt: '2024-01-15 10:35:00' },
+  { id: 3, name: '湘菜', description: '香辣可口，下饭神器', sort: 3, status: 1, createdAt: '2024-01-15 10:40:00' },
+  { id: 4, name: '鲁菜', description: '历史悠久，技法丰富', sort: 4, status: 0, createdAt: '2024-01-15 10:45:00' },
+  { id: 5, name: '苏菜', description: '清新雅丽，刀工精细', sort: 5, status: 1, createdAt: '2024-01-15 10:50:00' },
+  { id: 6, name: '浙菜', description: '清香脆嫩，注重原味', sort: 6, status: 1, createdAt: '2024-01-15 10:55:00' },
+  { id: 7, name: '闽菜', description: '鲜香清淡，注重汤品', sort: 7, status: 1, createdAt: '2024-01-15 11:00:00' },
+  { id: 8, name: '徽菜', description: '重油重色，讲究火功', sort: 8, status: 0, createdAt: '2024-01-15 11:05:00' }
+]
+
+let categoryData = [...mockCategoryData]
+
+Mock.mock(/\/api\/category\/list/, 'get', (options) => {
+  const url = new URL(options.url, 'http://localhost')
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+  const status = url.searchParams.get('status')
+
+  let filteredCategories = [...categoryData]
+  
+  if (keyword) {
+    filteredCategories = filteredCategories.filter(category => 
+      category.name.includes(keyword) || category.description.includes(keyword)
+    )
+  }
+  
+  if (status !== null && status !== undefined && status !== '') {
+    filteredCategories = filteredCategories.filter(category => category.status === parseInt(status))
+  }
+
+  const total = filteredCategories.length
+  const start = (page - 1) * pageSize
+  const list = filteredCategories.slice(start, start + pageSize)
+
   return Mock.mock({
     code: 200,
     message: '获取成功',
-    data: Mock.mock({
-      'list|5-10': [{
-        'id|+1': 1,
-        name: Random.ctitle(2, 6),
-        'sort|0-100': 1,
-        'status|1': [0, 1],
-        createdAt: Random.datetime('yyyy-MM-dd HH:mm:ss')
-      }]
-    }).list
+    data: {
+      list,
+      total,
+      page,
+      pageSize
+    }
+  })
+})
+
+Mock.mock(/\/api\/category\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/category\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const category = categoryData.find(c => c.id === id)
+
+  if (category) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: category
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '分类不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/category$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newCategory = {
+    id: Math.max(...categoryData.map(c => c.id)) + 1,
+    name: body.name || '',
+    description: body.description || '',
+    sort: body.sort || categoryData.length + 1,
+    status: body.status ?? 1,
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  categoryData.push(newCategory)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newCategory.id }
+  })
+})
+
+Mock.mock(/\/api\/category\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/category\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = categoryData.findIndex(c => c.id === id)
+
+  if (index !== -1) {
+    categoryData[index] = {
+      ...categoryData[index],
+      ...body,
+      id: categoryData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '分类不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/category\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/category\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = categoryData.findIndex(c => c.id === id)
+  if (index !== -1) {
+    categoryData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '分类不存在',
+    data: null
   })
 })
 
@@ -185,35 +303,141 @@ Mock.mock(/\/api\/order\/list/, 'get', (options) => {
   })
 })
 
+const mockRefundData = [
+  { id: 1, refundNo: 'RF202404290001', orderNo: 'ORD202404290001', refundAmount: 1280.00, status: 'pending', reason: '顾客要求退款，菜品不合口味', customerName: '张三', customerPhone: '13800138001', createdAt: '2024-04-29 14:30:00', handledAt: '', rejectReason: '' },
+  { id: 2, refundNo: 'RF202404290002', orderNo: 'ORD202404290002', refundAmount: 425.00, status: 'pending', reason: '部分菜品退款，有一道菜没做好', customerName: '李四', customerPhone: '13800138002', createdAt: '2024-04-29 13:20:00', handledAt: '', rejectReason: '' },
+  { id: 3, refundNo: 'RF202404290003', orderNo: 'ORD202404290003', refundAmount: 2560.00, status: 'pending', reason: '整单退款，顾客临时有事取消', customerName: '王五', customerPhone: '13800138003', createdAt: '2024-04-29 12:15:00', handledAt: '', rejectReason: '' },
+  { id: 4, refundNo: 'RF202404280001', orderNo: 'ORD202404280001', refundAmount: 980.00, status: 'approved', reason: '顾客要求退款', customerName: '周八', customerPhone: '13800138008', createdAt: '2024-04-28 16:30:00', handledAt: '2024-04-28 16:45:00', rejectReason: '' },
+  { id: 5, refundNo: 'RF202404280002', orderNo: 'ORD202404280002', refundAmount: 640.00, status: 'approved', reason: '部分菜品退款', customerName: '吴九', customerPhone: '13800138009', createdAt: '2024-04-28 14:20:00', handledAt: '2024-04-28 14:35:00', rejectReason: '' },
+  { id: 6, refundNo: 'RF202404260001', orderNo: 'ORD202404260001', refundAmount: 680.00, status: 'rejected', reason: '顾客要求退款', customerName: '褚三', customerPhone: '13800138010', createdAt: '2024-04-26 10:30:00', handledAt: '2024-04-26 11:00:00', rejectReason: '已过退款时效，订单已完成超过48小时' },
+  { id: 7, refundNo: 'RF202404250001', orderNo: 'ORD202404250001', refundAmount: 1280.00, status: 'rejected', reason: '菜品口味问题', customerName: '卫四', customerPhone: '13800138011', createdAt: '2024-04-25 14:00:00', handledAt: '2024-04-25 14:30:00', rejectReason: '经核实，顾客已食用大部分菜品，不符合退款条件' }
+]
+
+let refundData = [...mockRefundData]
+
 Mock.mock(/\/api\/refund\/list/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
   const page = parseInt(url.searchParams.get('page') || '1')
   const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const status = url.searchParams.get('status') || ''
+  const keyword = url.searchParams.get('keyword') || ''
 
-  const list = Mock.mock({
-    [`list|${pageSize}`]: [{
-      'id|+1': (page - 1) * pageSize + 1,
-      refundNo: () => 'RF' + Random.datetime('yyyyMMddHHmmss'),
-      orderNo: () => 'ORD' + Random.datetime('yyyyMMddHHmmss'),
-      'refundAmount|10-500': 1,
-      'status|1': ['pending', 'approved', 'rejected', 'completed'],
-      reason: Random.csentence(5, 20),
-      customerName: Random.cname(),
-      customerPhone: /^1[3-9]\d{9}$/,
-      createdAt: Random.datetime('yyyy-MM-dd HH:mm:ss'),
-      handledAt: Random.datetime('yyyy-MM-dd HH:mm:ss')
-    }]
-  })
+  let filteredRefunds = [...refundData]
+  
+  if (status) {
+    filteredRefunds = filteredRefunds.filter(refund => refund.status === status)
+  }
+  
+  if (keyword) {
+    filteredRefunds = filteredRefunds.filter(refund => 
+      refund.orderNo.includes(keyword) || refund.refundNo.includes(keyword) || refund.customerName.includes(keyword)
+    )
+  }
+
+  const total = filteredRefunds.length
+  const start = (page - 1) * pageSize
+  const list = filteredRefunds.slice(start, start + pageSize)
 
   return Mock.mock({
     code: 200,
     message: '获取成功',
     data: {
-      list: list.list,
-      total: 50,
+      list,
+      total,
       page,
       pageSize
     }
+  })
+})
+
+Mock.mock(/\/api\/refund\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/refund\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const refund = refundData.find(r => r.id === id)
+
+  if (refund) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: refund
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '退款记录不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/refund$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newRefund = {
+    id: Math.max(...refundData.map(r => r.id)) + 1,
+    refundNo: 'RF' + new Date().toISOString().replace(/[-T:.Z]/g, '').substring(0, 14),
+    orderNo: body.orderNo || '',
+    refundAmount: body.refundAmount || 0,
+    status: body.status || 'pending',
+    reason: body.reason || '',
+    customerName: body.customerName || '',
+    customerPhone: body.customerPhone || '',
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
+    handledAt: '',
+    rejectReason: ''
+  }
+  refundData.push(newRefund)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newRefund.id }
+  })
+})
+
+Mock.mock(/\/api\/refund\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/refund\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = refundData.findIndex(r => r.id === id)
+
+  if (index !== -1) {
+    refundData[index] = {
+      ...refundData[index],
+      ...body,
+      id: refundData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '退款记录不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/refund\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/refund\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = refundData.findIndex(r => r.id === id)
+  if (index !== -1) {
+    refundData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '退款记录不存在',
+    data: null
   })
 })
 
@@ -234,84 +458,417 @@ Mock.mock(/\/api\/finance\/overview/, 'get', () => {
   })
 })
 
+const mockStaffData = [
+  { id: 1, name: '张三', gender: 'male', phone: '13800138001', role: 'manager', status: 1, avatar: '', email: 'zhangsan@example.com', address: '北京市朝阳区', entryDate: '2023-01-15', createdAt: '2023-01-15 10:00:00' },
+  { id: 2, name: '李四', gender: 'female', phone: '13800138002', role: 'waiter', status: 1, avatar: '', email: 'lisi@example.com', address: '北京市海淀区', entryDate: '2023-02-20', createdAt: '2023-02-20 10:00:00' },
+  { id: 3, name: '王五', gender: 'male', phone: '13800138003', role: 'chef', status: 1, avatar: '', email: 'wangwu@example.com', address: '北京市西城区', entryDate: '2023-03-10', createdAt: '2023-03-10 10:00:00' },
+  { id: 4, name: '赵六', gender: 'female', phone: '13800138004', role: 'cashier', status: 1, avatar: '', email: 'zhaoliu@example.com', address: '北京市东城区', entryDate: '2023-04-05', createdAt: '2023-04-05 10:00:00' },
+  { id: 5, name: '钱七', gender: 'male', phone: '13800138005', role: 'waiter', status: 0, avatar: '', email: 'qianqi@example.com', address: '北京市丰台区', entryDate: '2023-05-12', createdAt: '2023-05-12 10:00:00' },
+  { id: 6, name: '孙八', gender: 'female', phone: '13800138006', role: 'manager', status: 1, avatar: '', email: 'sunba@example.com', address: '北京市石景山区', entryDate: '2023-06-18', createdAt: '2023-06-18 10:00:00' }
+]
+
+let staffData = [...mockStaffData]
+
 Mock.mock(/\/api\/staff\/list/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
   const page = parseInt(url.searchParams.get('page') || '1')
   const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+  const role = url.searchParams.get('role') || ''
+  const status = url.searchParams.get('status')
 
-  const list = Mock.mock({
-    [`list|${pageSize}`]: [{
-      'id|+1': (page - 1) * pageSize + 1,
-      name: Random.cname(),
-      'gender|1': ['male', 'female'],
-      phone: /^1[3-9]\d{9}$/,
-      'role|1': ['manager', 'waiter', 'chef', 'cashier'],
-      'status|1': [0, 1],
-      avatar: Random.image('100x100', Random.color(), Random.last()),
-      email: Random.email(),
-      address: Random.county(true),
-      entryDate: Random.date('yyyy-MM-dd'),
-      createdAt: Random.datetime('yyyy-MM-dd HH:mm:ss')
-    }]
-  })
+  let filteredStaff = [...staffData]
+  
+  if (keyword) {
+    filteredStaff = filteredStaff.filter(staff => 
+      staff.name.includes(keyword) || staff.phone.includes(keyword)
+    )
+  }
+  
+  if (role) {
+    filteredStaff = filteredStaff.filter(staff => staff.role === role)
+  }
+  
+  if (status !== null && status !== undefined && status !== '') {
+    filteredStaff = filteredStaff.filter(staff => staff.status === parseInt(status))
+  }
+
+  const total = filteredStaff.length
+  const start = (page - 1) * pageSize
+  const list = filteredStaff.slice(start, start + pageSize)
 
   return Mock.mock({
     code: 200,
     message: '获取成功',
     data: {
-      list: list.list,
-      total: 30,
+      list,
+      total,
       page,
       pageSize
     }
   })
 })
 
-Mock.mock(/\/api\/store\/list/, 'get', () => {
+Mock.mock(/\/api\/staff\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/staff\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const staff = staffData.find(s => s.id === id)
+
+  if (staff) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: staff
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '员工不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/staff$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newStaff = {
+    id: Math.max(...staffData.map(s => s.id)) + 1,
+    name: body.name || '',
+    gender: body.gender || 'male',
+    phone: body.phone || '',
+    role: body.role || 'waiter',
+    status: body.status ?? 1,
+    avatar: body.avatar || '',
+    email: body.email || '',
+    address: body.address || '',
+    entryDate: body.entryDate || new Date().toISOString().split('T')[0],
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  staffData.push(newStaff)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newStaff.id }
+  })
+})
+
+Mock.mock(/\/api\/staff\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/staff\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = staffData.findIndex(s => s.id === id)
+
+  if (index !== -1) {
+    staffData[index] = {
+      ...staffData[index],
+      ...body,
+      id: staffData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '员工不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/staff\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/staff\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = staffData.findIndex(s => s.id === id)
+  if (index !== -1) {
+    staffData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '员工不存在',
+    data: null
+  })
+})
+
+const mockStoreData = [
+  { id: 1, name: '总店', address: '北京市朝阳区建国路88号', phone: '13800138001', status: 1, tableCount: 60, staffCount: 32, createdAt: '2023-01-01 10:00:00' },
+  { id: 2, name: '分店一', address: '上海市浦东新区陆家嘴环路100号', phone: '13800138002', status: 1, tableCount: 45, staffCount: 25, createdAt: '2023-02-15 10:00:00' },
+  { id: 3, name: '分店二', address: '广州市天河区天河路385号', phone: '13800138003', status: 0, tableCount: 50, staffCount: 28, createdAt: '2023-03-20 10:00:00' },
+  { id: 4, name: '分店三', address: '深圳市南山区科技园南路1号', phone: '13800138004', status: 1, tableCount: 40, staffCount: 22, createdAt: '2023-04-10 10:00:00' }
+]
+
+let storeData = [...mockStoreData]
+
+Mock.mock(/\/api\/store\/list/, 'get', (options) => {
+  const url = new URL(options.url, 'http://localhost')
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+  const status = url.searchParams.get('status')
+
+  let filteredStores = [...storeData]
+  
+  if (keyword) {
+    filteredStores = filteredStores.filter(store => 
+      store.name.includes(keyword) || store.address.includes(keyword)
+    )
+  }
+  
+  if (status !== null && status !== undefined && status !== '') {
+    filteredStores = filteredStores.filter(store => store.status === parseInt(status))
+  }
+
+  const total = filteredStores.length
+  const start = (page - 1) * pageSize
+  const list = filteredStores.slice(start, start + pageSize)
+
   return Mock.mock({
     code: 200,
     message: '获取成功',
-    data: Mock.mock({
-      'list|3-5': [{
-        'id|+1': 1,
-        name: Random.ctitle(2, 8) + '店',
-        address: Random.county(true) + Random.street(),
-        phone: /^1[3-9]\d{9}$/,
-        'status|1': [0, 1],
-        'tableCount|10-50': 1,
-        'staffCount|5-30': 1,
-        createdAt: Random.datetime('yyyy-MM-dd HH:mm:ss')
-      }]
-    }).list
+    data: {
+      list,
+      total,
+      page,
+      pageSize
+    }
   })
 })
+
+Mock.mock(/\/api\/store\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/store\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const store = storeData.find(s => s.id === id)
+
+  if (store) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: store
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '门店不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/store$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newStore = {
+    id: Math.max(...storeData.map(s => s.id)) + 1,
+    name: body.name || '',
+    address: body.address || '',
+    phone: body.phone || '',
+    status: body.status ?? 1,
+    tableCount: body.tableCount || 0,
+    staffCount: body.staffCount || 0,
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  storeData.push(newStore)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newStore.id }
+  })
+})
+
+Mock.mock(/\/api\/store\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/store\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = storeData.findIndex(s => s.id === id)
+
+  if (index !== -1) {
+    storeData[index] = {
+      ...storeData[index],
+      ...body,
+      id: storeData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '门店不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/store\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/store\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = storeData.findIndex(s => s.id === id)
+  if (index !== -1) {
+    storeData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '门店不存在',
+    data: null
+  })
+})
+
+const mockTableData = [
+  { id: 1, tableNo: 1, capacity: 4, status: 'available', area: '一楼大厅', description: '靠近窗户的位置', createdAt: '2024-01-01 10:00:00' },
+  { id: 2, tableNo: 2, capacity: 6, status: 'occupied', area: '一楼大厅', description: '中心位置', createdAt: '2024-01-01 10:00:00' },
+  { id: 3, tableNo: 3, capacity: 4, status: 'available', area: '一楼大厅', description: '安静角落', createdAt: '2024-01-01 10:00:00' },
+  { id: 4, tableNo: 4, capacity: 8, status: 'reserved', area: '二楼包厢', description: 'VIP包厢', createdAt: '2024-01-01 10:00:00' },
+  { id: 5, tableNo: 5, capacity: 4, status: 'occupied', area: '一楼大厅', description: '靠近吧台', createdAt: '2024-01-01 10:00:00' },
+  { id: 6, tableNo: 6, capacity: 6, status: 'available', area: '一楼大厅', description: '家庭聚餐首选', createdAt: '2024-01-01 10:00:00' },
+  { id: 7, tableNo: 7, capacity: 2, status: 'available', area: '二楼散桌', description: '情侣专座', createdAt: '2024-01-01 10:00:00' },
+  { id: 8, tableNo: 8, capacity: 2, status: 'occupied', area: '二楼散桌', description: '安静位置', createdAt: '2024-01-01 10:00:00' },
+  { id: 9, tableNo: 9, capacity: 4, status: 'available', area: '二楼散桌', description: '四人小桌', createdAt: '2024-01-01 10:00:00' },
+  { id: 10, tableNo: 10, capacity: 2, status: 'available', area: '二楼散桌', description: '二人世界', createdAt: '2024-01-01 10:00:00' },
+  { id: 11, tableNo: 11, capacity: 4, status: 'occupied', area: '二楼散桌', description: '朋友小聚', createdAt: '2024-01-01 10:00:00' },
+  { id: 12, tableNo: 12, capacity: 10, status: 'occupied', area: '三楼包厢', description: '豪华包厢A', createdAt: '2024-01-01 10:00:00' },
+  { id: 13, tableNo: 13, capacity: 12, status: 'reserved', area: '三楼包厢', description: '豪华包厢B', createdAt: '2024-01-01 10:00:00' },
+  { id: 14, tableNo: 14, capacity: 8, status: 'available', area: '三楼包厢', description: '标准包厢', createdAt: '2024-01-01 10:00:00' },
+  { id: 15, tableNo: 15, capacity: 16, status: 'available', area: '三楼包厢', description: 'VIP大包厢', createdAt: '2024-01-01 10:00:00' }
+]
+
+let tableData = [...mockTableData]
 
 Mock.mock(/\/api\/table\/list/, 'get', (options) => {
   const url = new URL(options.url, 'http://localhost')
   const page = parseInt(url.searchParams.get('page') || '1')
   const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const status = url.searchParams.get('status') || ''
+  const area = url.searchParams.get('area') || ''
 
-  const list = Mock.mock({
-    [`list|${pageSize}`]: [{
-      'id|+1': (page - 1) * pageSize + 1,
-      tableNo: Random.integer(1, 50),
-      'capacity|2-10': 1,
-      'status|1': ['available', 'occupied', 'reserved'],
-      'area|1': ['一楼大厅', '二楼包厢', '户外区域'],
-      description: Random.csentence(5, 15),
-      createdAt: Random.datetime('yyyy-MM-dd HH:mm:ss')
-    }]
-  })
+  let filteredTables = [...tableData]
+  
+  if (status) {
+    filteredTables = filteredTables.filter(table => table.status === status)
+  }
+  
+  if (area) {
+    filteredTables = filteredTables.filter(table => table.area === area)
+  }
+
+  const total = filteredTables.length
+  const start = (page - 1) * pageSize
+  const list = filteredTables.slice(start, start + pageSize)
 
   return Mock.mock({
     code: 200,
     message: '获取成功',
     data: {
-      list: list.list,
-      total: 50,
+      list,
+      total,
       page,
       pageSize
     }
+  })
+})
+
+Mock.mock(/\/api\/table\/\d+/, 'get', (options) => {
+  const idMatch = options.url.match(/\/api\/table\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const table = tableData.find(t => t.id === id)
+
+  if (table) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: table
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '桌台不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/table$/, 'post', (options) => {
+  const body = JSON.parse(options.body)
+  const newTable = {
+    id: Math.max(...tableData.map(t => t.id)) + 1,
+    tableNo: body.tableNo || 0,
+    capacity: body.capacity || 4,
+    status: body.status || 'available',
+    area: body.area || '一楼大厅',
+    description: body.description || '',
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  tableData.push(newTable)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newTable.id }
+  })
+})
+
+Mock.mock(/\/api\/table\/\d+/, 'put', (options) => {
+  const idMatch = options.url.match(/\/api\/table\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = tableData.findIndex(t => t.id === id)
+
+  if (index !== -1) {
+    tableData[index] = {
+      ...tableData[index],
+      ...body,
+      id: tableData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '桌台不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/table\/\d+/, 'delete', (options) => {
+  const idMatch = options.url.match(/\/api\/table\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = tableData.findIndex(t => t.id === id)
+  if (index !== -1) {
+    tableData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '桌台不存在',
+    data: null
   })
 })
 
@@ -324,8 +881,7 @@ const mockMenuData = [
   { id: 6, path: '/store-operate', title: '门店运营', icon: 'ios-storefront', sort: 6, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 7, path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home-outline', sort: 1, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
   { id: 8, path: '/store-operate/table-manage', title: '桌台管理', icon: 'ios-grid', sort: 2, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
-  { id: 9, path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people', sort: 3, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' },
-  { id: 10, path: '/menu-manage', title: '菜单管理', icon: 'ios-menu', sort: 7, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' }
+  { id: 9, path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people', sort: 3, status: 1, parentId: 6, createdAt: '2024-01-01 00:00:00' }
 ]
 
 let menuData = [...mockMenuData]
@@ -343,144 +899,12 @@ const buildMenuTree = (menus: typeof mockMenuData, parentId: number | null = nul
     })
 }
 
-Mock.mock(/\/api\/menu\/list/, 'get', (options) => {
-  const url = new URL(options.url, 'http://localhost')
-  const page = parseInt(url.searchParams.get('page') || '1')
-  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
-  const keyword = url.searchParams.get('keyword') || ''
-  const status = url.searchParams.get('status')
-
-  let filteredMenus = [...menuData]
-  
-  if (keyword) {
-    filteredMenus = filteredMenus.filter(menu => 
-      menu.title.includes(keyword) || menu.path.includes(keyword)
-    )
-  }
-  
-  if (status !== null && status !== undefined && status !== '') {
-    filteredMenus = filteredMenus.filter(menu => menu.status === parseInt(status))
-  }
-
-  const total = filteredMenus.length
-  const start = (page - 1) * pageSize
-  const list = filteredMenus.slice(start, start + pageSize)
-
-  return Mock.mock({
-    code: 200,
-    message: '获取成功',
-    data: {
-      list,
-      total,
-      page,
-      pageSize
-    }
-  })
-})
-
 Mock.mock(/\/api\/menu\/tree/, 'get', () => {
   const tree = buildMenuTree(menuData)
   return Mock.mock({
     code: 200,
     message: '获取成功',
     data: tree
-  })
-})
-
-Mock.mock(/\/api\/menu\/\d+/, 'get', (options) => {
-  const idMatch = options.url.match(/\/api\/menu\/(\d+)/)
-  const id = idMatch ? parseInt(idMatch[1]) : 0
-  const menu = menuData.find(m => m.id === id)
-
-  if (menu) {
-    return Mock.mock({
-      code: 200,
-      message: '获取成功',
-      data: menu
-    })
-  }
-
-  return Mock.mock({
-    code: 404,
-    message: '菜单不存在',
-    data: null
-  })
-})
-
-Mock.mock(/\/api\/menu$/, 'post', (options) => {
-  const body = JSON.parse(options.body)
-  const newMenu = {
-    id: Math.max(...menuData.map(m => m.id)) + 1,
-    path: body.path || '',
-    title: body.title || '',
-    icon: body.icon || 'ios-document',
-    sort: body.sort || 1,
-    status: body.status ?? 1,
-    parentId: body.parentId || null,
-    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
-  }
-  menuData.push(newMenu)
-
-  return Mock.mock({
-    code: 200,
-    message: '添加成功',
-    data: { id: newMenu.id }
-  })
-})
-
-Mock.mock(/\/api\/menu\/\d+/, 'put', (options) => {
-  const idMatch = options.url.match(/\/api\/menu\/(\d+)/)
-  const id = idMatch ? parseInt(idMatch[1]) : 0
-  const body = JSON.parse(options.body)
-  const index = menuData.findIndex(m => m.id === id)
-
-  if (index !== -1) {
-    menuData[index] = {
-      ...menuData[index],
-      ...body,
-      id: menuData[index].id
-    }
-    return Mock.mock({
-      code: 200,
-      message: '更新成功',
-      data: null
-    })
-  }
-
-  return Mock.mock({
-    code: 404,
-    message: '菜单不存在',
-    data: null
-  })
-})
-
-Mock.mock(/\/api\/menu\/\d+/, 'delete', (options) => {
-  const idMatch = options.url.match(/\/api\/menu\/(\d+)/)
-  const id = idMatch ? parseInt(idMatch[1]) : 0
-  
-  const hasChildren = menuData.some(m => m.parentId === id)
-  if (hasChildren) {
-    return Mock.mock({
-      code: 400,
-      message: '存在子菜单，无法删除',
-      data: null
-    })
-  }
-
-  const index = menuData.findIndex(m => m.id === id)
-  if (index !== -1) {
-    menuData.splice(index, 1)
-    return Mock.mock({
-      code: 200,
-      message: '删除成功',
-      data: null
-    })
-  }
-
-  return Mock.mock({
-    code: 404,
-    message: '菜单不存在',
-    data: null
   })
 })
 
