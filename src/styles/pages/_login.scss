@@ -1,0 +1,11 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+:deep(.ivu-input-prefix) {
+  font-size: 18px;
+  color: $text-placeholder;
+}
+
+:deep(.ivu-btn-primary) {
+  @include button-gradient;
+}
