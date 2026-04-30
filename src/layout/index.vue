@@ -12,10 +12,22 @@
       <!-- 左侧菜单 -->
       <div class="sidebar-menu">
         <Menu :active-name="activeMenu" theme="light" width="auto" :collapsed="isCollapsed">
-          <MenuItem v-for="item in menuList" :key="item.path" :name="item.path" :to="item.path">
-            <Icon :type="item.icon" />
-            <span>{{ item.title }}</span>
-          </MenuItem>
+          <template v-for="item in menuList" :key="item.path">
+            <Submenu v-if="item.children" :name="item.path">
+              <template #title>
+                <Icon :type="item.icon" />
+                <span>{{ item.title }}</span>
+              </template>
+              <MenuItem v-for="child in item.children" :key="child.path" :name="child.path" :to="child.path">
+                <Icon :type="child.icon" />
+                <span>{{ child.title }}</span>
+              </MenuItem>
+            </Submenu>
+            <MenuItem v-else :name="item.path" :to="item.path">
+              <Icon :type="item.icon" />
+              <span>{{ item.title }}</span>
+            </MenuItem>
+          </template>
         </Menu>
       </div>
     </div>
@@ -132,7 +144,17 @@ const menuList = [
   { path: '/food-manage', title: '菜品管理', icon: 'ios-restaurant' },
   { path: '/category-manage', title: '分类管理', icon: 'ios-list' },
   { path: '/finance', title: '财务中心', icon: 'ios-cash' },
-  { path: '/refund-manage', title: '退费管理', icon: 'ios-return-left' }
+  { path: '/refund-manage', title: '退费管理', icon: 'ios-return-left' },
+  { 
+    path: '/store-operate', 
+    title: '门店运营', 
+    icon: 'ios-storefront',
+    children: [
+      { path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home-outline' },
+      { path: '/store-operate/table-manage', title: '桌台管理', icon: 'ios-grid' },
+      { path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people' }
+    ]
+  }
 ]
 
 // 面包屑
