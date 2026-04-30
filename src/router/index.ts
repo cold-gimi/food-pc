@@ -1,0 +1,142 @@
+import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router'
+import Login from '@/views/login/index.vue'
+import Layout from '@/layout/index.vue'
+import Dashboard from '@/views/dashboard/index.vue'
+import Finance from '@/views/finance/index.vue'
+import FoodManage from '@/views/food-manage/index.vue'
+import CategoryManage from '@/views/category-manage/index.vue'
+import RefundManage from '@/views/refund-manage/index.vue'
+import StoreManage from '@/views/store-operate/store-manage/index.vue'
+import TableManage from '@/views/store-operate/table-manage/index.vue'
+import StaffManage from '@/views/store-operate/staff-manage/index.vue'
+import MenuManage from '@/views/menu-manage/index.vue'
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: Login
+  },
+  {
+    path: '/',
+    component: Layout,
+    redirect: '/dashboard',
+    children: [
+      {
+        path: 'dashboard',
+        name: 'Dashboard',
+        component: Dashboard,
+        meta: {
+          title: '首页',
+          icon: 'ios-home'
+        }
+      },
+      {
+        path: 'finance',
+        name: 'Finance',
+        component: Finance,
+        meta: {
+          title: '财务中心',
+          icon: 'ios-cash'
+        }
+      },
+      {
+        path: 'food-manage',
+        name: 'FoodManage',
+        component: FoodManage,
+        meta: {
+          title: '菜品管理',
+          icon: 'ios-restaurant'
+        }
+      },
+      {
+        path: 'category-manage',
+        name: 'CategoryManage',
+        component: CategoryManage,
+        meta: {
+          title: '分类管理',
+          icon: 'ios-list'
+        }
+      },
+      {
+        path: 'refund-manage',
+        name: 'RefundManage',
+        component: RefundManage,
+        meta: {
+          title: '退费管理',
+          icon: 'ios-return-left'
+        }
+      },
+      {
+        path: 'menu-manage',
+        name: 'MenuManage',
+        component: MenuManage,
+        meta: {
+          title: '菜单管理',
+          icon: 'ios-menu'
+        }
+      },
+      {
+        path: 'store-operate',
+        redirect: '/store-operate/store-manage',
+        meta: {
+          title: '门店运营',
+          icon: 'ios-storefront'
+        },
+        children: [
+          {
+            path: 'store-manage',
+            name: 'StoreManage',
+            component: StoreManage,
+            meta: {
+              title: '门店管理',
+              icon: 'ios-home-outline'
+            }
+          },
+          {
+            path: 'table-manage',
+            name: 'TableManage',
+            component: TableManage,
+            meta: {
+              title: '桌台管理',
+              icon: 'ios-grid'
+            }
+          },
+          {
+            path: 'staff-manage',
+            name: 'StaffManage',
+            component: StaffManage,
+            meta: {
+              title: '员工管理',
+              icon: 'ios-people'
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach((to, _from, next) => {
+  const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true'
+  if (to.path === '/login') {
+    if (isLoggedIn) {
+      next('/dashboard')
+    } else {
+      next()
+    }
+  } else {
+    if (isLoggedIn) {
+      next()
+    } else {
+      next('/login')
+    }
+  }
+})
+
+export default router
