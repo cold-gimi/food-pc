@@ -1,0 +1,468 @@
+<template>
+  <div class="category-manage">
+    <div class="table-section">
+      <div class="table-header">
+        <Button type="primary" icon="ios-add" @click="handleAdd">添加分类</Button>
+      </div>
+      <Table
+        :columns="columns"
+        :data="categoryList"
+        :loading="loading"
+        :highlight-row="true"
+        :striped="true"
+      >
+        <template #sort="{ row }">
+          <InputNumber
+            v-model="row.sort"
+            :min="1"
+            :max="999"
+            size="small"
+            @on-change="handleSortChange(row)"
+          />
+        </template>
+        <template #status="{ row }">
+          <Tag :color="row.status === 1 ? 'green' : 'default'">
+            {{ row.status === 1 ? '启用' : '禁用' }}
+          </Tag>
+        </template>
+        <template #action="{ row }">
+          <div class="action-buttons">
+            <Button
+              type="text"
+              size="small"
+              icon="ios-create"
+              class="edit-btn"
+              @click="handleEdit(row)"
+              title="编辑"
+            />
+            <Button
+              type="text"
+              size="small"
+              :icon="row.status === 1 ? 'ios-lock' : 'ios-unlock'"
+              :class="row.status === 1 ? 'disable-btn' : 'enable-btn'"
+              @click="handleToggleStatus(row)"
+              :title="row.status === 1 ? '禁用' : '启用'"
+            />
+          </div>
+        </template>
+      </Table>
+      <div class="pagination-container">
+        <Page
+          :total="total"
+          :page-size="pageSize"
+          :current="currentPage"
+          show-total
+          show-elevator
+          show-sizer
+          @on-change="handlePageChange"
+          @on-page-size-change="handlePageSizeChange"
+        />
+      </div>
+    </div>
+
+    <Modal
+      v-model="showCategoryModal"
+      :title="isEdit ? '编辑分类' : '添加分类'"
+      width="500px"
+      :mask-closable="false"
+    >
+      <Form
+        :model="categoryForm"
+        :rules="formRules"
+        :label-width="80"
+        ref="formRef"
+      >
+        <FormItem label="分类名称" prop="name">
+          <Input v-model="categoryForm.name" placeholder="请输入分类名称" />
+        </FormItem>
+        <FormItem label="分类描述" prop="description">
+          <Input
+            v-model="categoryForm.description"
+            type="textarea"
+            :rows="3"
+            placeholder="请输入分类描述（可选）"
+          />
+        </FormItem>
+        <FormItem label="排序" prop="sort">
+          <InputNumber
+            v-model="categoryForm.sort"
+            :min="0"
+            placeholder="请输入排序值"
+            style="width: 100%"
+          />
+          <div class="form-tip">数字越小，排序越靠前</div>
+        </FormItem>
+        <FormItem label="状态">
+          <RadioGroup v-model="categoryForm.status">
+            <Radio :label="1">启用</Radio>
+            <Radio :label="0">禁用</Radio>
+          </RadioGroup>
+        </FormItem>
+      </Form>
+      <div slot="footer">
+        <Button @click="handleCancel">取消</Button>
+        <Button type="primary" :loading="submitLoading" @click="handleSubmit">
+          {{ isEdit ? '保存修改' : '确认添加' }}
+        </Button>
+      </div>
+    </Modal>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive } from 'vue'
+import { Message } from 'view-ui-plus'
+import { usePagination } from '@/composables/usePagination'
+import { useModal } from '@/composables/useModal'
+import { useToggleStatus } from '@/composables/useToggleStatus'
+
+interface CategoryItem {
+  id: number
+  name: string
+  description: string
+  sort: number
+  status: number
+  createTime: string
+}
+
+interface CategoryForm {
+  id?: number
+  name: string
+  description: string
+  sort: number
+  status: number
+}
+
+const loading = ref(false)
+
+const {
+  currentPage,
+  pageSize,
+  total,
+  handlePageChange,
+  handlePageSizeChange,
+  setTotal
+} = usePagination(10, 8)
+
+const { handleToggleStatus } = useToggleStatus({
+  enableAction: '启用',
+  disableAction: '禁用'
+})
+
+const categoryForm = reactive<CategoryForm>({
+  name: '',
+  description: '',
+  sort: 0,
+  status: 1
+})
+
+const resetForm = () => {
+  categoryForm.name = ''
+  categoryForm.description = ''
+  categoryForm.sort = 0
+  categoryForm.status = 1
+  categoryForm.id = undefined
+}
+
+const {
+  showModal: showCategoryModal,
+  isEdit,
+  submitLoading,
+  formRef,
+  handleCancel,
+  closeModal,
+  startSubmit,
+  finishSubmit,
+  openAddModal,
+  openEditModal
+} = useModal({
+  editTitle: '编辑分类',
+  addTitle: '添加分类',
+  onCancelConfirm: resetForm
+})
+
+const formRules = {
+  name: [
+    { required: true, message: '请输入分类名称', trigger: 'blur' },
+    { min: 1, max: 20, message: '分类名称长度为1-20个字符', trigger: 'blur' }
+  ],
+  description: [
+    { max: 100, message: '分类描述不能超过100个字符', trigger: 'blur' }
+  ]
+}
+
+const columns = [
+  {
+    title: '排序',
+    key: 'sort',
+    width: 120,
+    align: 'center',
+    slot: 'sort'
+  },
+  {
+    title: '分类名称',
+    key: 'name',
+    minWidth: 120,
+    ellipsis: true,
+    tooltip: true
+  },
+  {
+    title: '分类描述',
+    key: 'description',
+    minWidth: 200,
+    ellipsis: true,
+    tooltip: true
+  },
+  {
+    title: '状态',
+    key: 'status',
+    minWidth: 100,
+    align: 'center',
+    slot: 'status'
+  },
+  {
+    title: '创建时间',
+    key: 'createTime',
+    minWidth: 180
+  },
+  {
+    title: '操作',
+    key: 'action',
+    width: 120,
+    align: 'center',
+    fixed: 'right',
+    slot: 'action'
+  }
+]
+
+const categoryList = ref<CategoryItem[]>([
+  {
+    id: 1,
+    name: '川菜',
+    description: '经典川菜系列，麻辣鲜香',
+    sort: 1,
+    status: 1,
+    createTime: '2024-01-15 10:30:00'
+  },
+  {
+    id: 2,
+    name: '粤菜',
+    description: '清淡可口，注重原味',
+    sort: 2,
+    status: 1,
+    createTime: '2024-01-15 10:35:00'
+  },
+  {
+    id: 3,
+    name: '湘菜',
+    description: '香辣可口，下饭神器',
+    sort: 3,
+    status: 1,
+    createTime: '2024-01-15 10:40:00'
+  },
+  {
+    id: 4,
+    name: '鲁菜',
+    description: '历史悠久，技法丰富',
+    sort: 4,
+    status: 0,
+    createTime: '2024-01-15 10:45:00'
+  },
+  {
+    id: 5,
+    name: '苏菜',
+    description: '清新雅丽，刀工精细',
+    sort: 5,
+    status: 1,
+    createTime: '2024-01-15 10:50:00'
+  },
+  {
+    id: 6,
+    name: '浙菜',
+    description: '清香脆嫩，注重原味',
+    sort: 6,
+    status: 1,
+    createTime: '2024-01-15 10:55:00'
+  },
+  {
+    id: 7,
+    name: '闽菜',
+    description: '鲜香清淡，注重汤品',
+    sort: 7,
+    status: 1,
+    createTime: '2024-01-15 11:00:00'
+  },
+  {
+    id: 8,
+    name: '徽菜',
+    description: '重油重色，讲究火功',
+    sort: 8,
+    status: 0,
+    createTime: '2024-01-15 11:05:00'
+  }
+])
+
+const handleAdd = () => {
+  resetForm()
+  categoryForm.sort = categoryList.value.length + 1
+  openAddModal()
+}
+
+const handleEdit = (row: CategoryItem) => {
+  resetForm()
+  
+  categoryForm.id = row.id
+  categoryForm.name = row.name
+  categoryForm.description = row.description
+  categoryForm.sort = row.sort
+  categoryForm.status = row.status
+  
+  openEditModal()
+}
+
+const handleSubmit = () => {
+  formRef.value.validate((valid: boolean) => {
+    if (!valid) return
+    
+    startSubmit()
+    
+    setTimeout(() => {
+      if (isEdit.value && categoryForm.id) {
+        const index = categoryList.value.findIndex((item: CategoryItem) => item.id === categoryForm.id)
+        if (index !== -1) {
+          categoryList.value[index] = {
+            ...categoryList.value[index],
+            name: categoryForm.name,
+            description: categoryForm.description,
+            sort: categoryForm.sort,
+            status: categoryForm.status
+          }
+          finishSubmit(true, '分类修改成功')
+          resetForm()
+        }
+      } else {
+        const newCategory: CategoryItem = {
+          id: Date.now(),
+          name: categoryForm.name,
+          description: categoryForm.description,
+          sort: categoryForm.sort,
+          status: categoryForm.status,
+          createTime: new Date().toLocaleString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          }).replace(/\//g, '-')
+        }
+        categoryList.value.push(newCategory)
+        setTotal(total.value + 1)
+        finishSubmit(true, '分类添加成功')
+        resetForm()
+      }
+    }, 1000)
+  })
+}
+
+const handleSortChange = (row: CategoryItem) => {
+  Message.success(`排序已更新为 ${row.sort}`)
+}
+</script>
+
+<style scoped>
+.category-manage {
+  width: 100%;
+}
+
+.table-section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.table-header {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 16px;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.action-buttons .ivu-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.edit-btn {
+  color: #667eea;
+}
+
+.edit-btn:hover {
+  background: #f0f5ff;
+  color: #667eea;
+}
+
+.disable-btn {
+  color: #ff4d4f;
+}
+
+.disable-btn:hover {
+  background: #fff1f0;
+  color: #ff4d4f;
+}
+
+.enable-btn {
+  color: #52c41a;
+}
+
+.enable-btn:hover {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: end;
+  margin-top: 20px;
+}
+
+.form-tip {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+
+:deep(.ivu-table th) {
+  background: #fafafa;
+  font-weight: 600;
+  color: #333;
+}
+
+:deep(.ivu-table-row:hover td) {
+  background: #fafafa !important;
+}
+
+:deep(.ivu-tag-color-green) {
+  background: #f6ffed;
+  border-color: #b7eb8f;
+  color: #52c41a;
+}
+
+:deep(.ivu-tag-color-default) {
+  background: #fafafa;
+  border-color: #e8e8e8;
+  color: #999;
+}
+</style>
