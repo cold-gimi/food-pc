@@ -58,10 +58,16 @@
               桌台 {{ store.tableCount }} 桌
             </span>
           </div>
-          <Button type="text" class="edit-btn" @click="editStore(store)">
-            <Icon type="ios-create" />
-            编辑
-          </Button>
+          <div class="card-actions">
+            <Button type="text" class="edit-btn" @click="editStore(store)">
+              <Icon type="ios-create" />
+              编辑
+            </Button>
+            <Button type="text" class="delete-btn" @click="deleteStore(store)">
+              <Icon type="ios-trash" />
+              删除
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -98,6 +104,10 @@
           </RadioGroup>
         </FormItem>
       </Form>
+    </Modal>
+
+    <Modal v-model="showDeleteModal" title="确认删除" @on-ok="confirmDelete">
+      <p>确定要删除门店 "<span class="delete-name">{{ deletingStore?.name }}</span>" 吗？此操作不可恢复。</p>
     </Modal>
   </div>
 </template>
@@ -172,9 +182,11 @@ const storeList = ref<Store[]>([
 
 const showAddModal = ref(false)
 const showEditModal = ref(false)
+const showDeleteModal = ref(false)
 const addFormRef = ref()
 const editFormRef = ref()
 const editingStoreId = ref<number | null>(null)
+const deletingStore = ref<Store | null>(null)
 
 const addForm = reactive({
   name: '',
@@ -245,6 +257,23 @@ const handleEditStore = () => {
       }
     }
   })
+}
+
+const deleteStore = (store: Store) => {
+  deletingStore.value = store
+  showDeleteModal.value = true
+}
+
+const confirmDelete = () => {
+  if (deletingStore.value) {
+    const index = storeList.value.findIndex(s => s.id === deletingStore.value!.id)
+    if (index !== -1) {
+      storeList.value.splice(index, 1)
+      Message.success('门店删除成功')
+    }
+    showDeleteModal.value = false
+    deletingStore.value = null
+  }
 }
 </script>
 
@@ -414,5 +443,24 @@ const handleEditStore = () => {
   &:hover {
     color: #764ba2;
   }
+}
+
+.delete-btn {
+  color: #ff4d4f;
+  font-size: 14px;
+  
+  &:hover {
+    color: #ff7875;
+  }
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.delete-name {
+  font-weight: 600;
+  color: #ff4d4f;
 }
 </style>

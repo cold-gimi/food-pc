@@ -66,7 +66,6 @@
             v-for="table in zone.tables" 
             :key="table.id" 
             :class="['table-card', table.status]"
-            @click="handleTableClick(table)"
           >
             <div class="table-number">{{ table.number }}</div>
             <div class="table-capacity">
@@ -75,6 +74,14 @@
             </div>
             <div class="table-status">
               {{ getStatusText(table.status) }}
+            </div>
+            <div class="table-actions">
+              <Button type="text" class="action-btn" @click.stop="editTable(table)" title="编辑">
+                <Icon type="ios-create" size="18" />
+              </Button>
+              <Button type="text" class="action-btn delete" @click.stop="deleteTable(table)" title="删除">
+                <Icon type="ios-trash" size="18" />
+              </Button>
             </div>
           </div>
         </div>
@@ -97,7 +104,7 @@
       </Form>
     </Modal>
 
-    <Modal v-model="showTableModal" :title="currentTable ? `桌台 ${currentTable.number}` : '桌台详情'" @on-ok="handleUpdateTable" width="500px">
+    <Modal v-model="showTableModal" title="编辑桌台" @on-ok="handleUpdateTable" width="500px">
       <Form ref="tableFormRef" :model="tableForm" :rules="tableRules" label-width="100px">
         <FormItem label="桌号" prop="number">
           <Input v-model="tableForm.number" placeholder="请输入桌号" />
@@ -113,6 +120,10 @@
           </RadioGroup>
         </FormItem>
       </Form>
+    </Modal>
+
+    <Modal v-model="showDeleteModal" title="确认删除" @on-ok="confirmDelete">
+      <p>确定要删除桌台 "<span class="delete-number">{{ deletingTable?.number }}</span>" 吗？此操作不可恢复。</p>
     </Modal>
   </div>
 </template>
@@ -194,9 +205,11 @@ const stats = computed(() => {
 
 const showAddModal = ref(false)
 const showTableModal = ref(false)
+const showDeleteModal = ref(false)
 const addFormRef = ref()
 const tableFormRef = ref()
 const currentTable = ref<Table | null>(null)
+const deletingTable = ref<Table | null>(null)
 
 const addForm = reactive({
   number: '',
@@ -234,12 +247,32 @@ const getZoneUsedTables = (zone: Zone) => {
   return zone.tables.filter(t => t.status === 'in-use' || t.status === 'reserved').length
 }
 
-const handleTableClick = (table: Table) => {
+const editTable = (table: Table) => {
   currentTable.value = table
   tableForm.number = table.number
   tableForm.capacity = table.capacity
   tableForm.status = table.status
   showTableModal.value = true
+}
+
+const deleteTable = (table: Table) => {
+  deletingTable.value = table
+  showDeleteModal.value = true
+}
+
+const confirmDelete = () => {
+  if (deletingTable.value) {
+    for (const zone of zones.value) {
+      const index = zone.tables.findIndex(t => t.id === deletingTable.value!.id)
+      if (index !== -1) {
+        zone.tables.splice(index, 1)
+        Message.success('桌台删除成功')
+        break
+      }
+    }
+    showDeleteModal.value = false
+    deletingTable.value = null
+  }
 }
 
 const handleAddTable = () => {
@@ -490,5 +523,41 @@ const handleUpdateTable = () => {
     background: #faad14;
     color: #fff;
   }
+}
+
+.table-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.1);
+}
+
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background: #667eea;
+    color: #fff;
+    transform: scale(1.1);
+  }
+  
+  &.delete:hover {
+    background: #ff4d4f;
+    color: #fff;
+  }
+}
+
+.delete-number {
+  font-weight: 600;
+  color: #ff4d4f;
 }
 </style>

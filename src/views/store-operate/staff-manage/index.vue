@@ -82,10 +82,22 @@
         </div>
 
         <div class="card-footer">
-          <Button type="primary" size="small" @click="openTodaySchedule(staff)">
-            <Icon type="ios-calendar" />
-            今日排班
-          </Button>
+          <div class="schedule-info">
+            <div class="today-schedule-label">今日排班</div>
+            <div class="today-schedule-value" @click="openTodaySchedule(staff)">
+              <Icon type="ios-calendar" />
+              <span>{{ getScheduleText(staff.todaySchedule || 'morning') }}</span>
+              <Icon type="ios-arrow-forward" size="14" />
+            </div>
+          </div>
+          <div class="card-actions">
+            <Button type="text" class="action-btn edit" @click="editStaff(staff)" title="编辑">
+              <Icon type="ios-create" size="18" />
+            </Button>
+            <Button type="text" class="action-btn delete" @click="deleteStaff(staff)" title="删除">
+              <Icon type="ios-trash" size="18" />
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -199,6 +211,40 @@
         <Button type="primary" @click="saveTodaySchedule">确认</Button>
       </template>
     </Modal>
+
+    <Modal v-model="showEditModal" title="编辑员工" @on-ok="handleEditStaff" width="600px">
+      <Form ref="editFormRef" :model="editForm" :rules="editRules" label-width="100px">
+        <FormItem label="姓名" prop="name">
+          <Input v-model="editForm.name" placeholder="请输入姓名" />
+        </FormItem>
+        <FormItem label="性别" prop="gender">
+          <RadioGroup v-model="editForm.gender">
+            <Radio label="male">男</Radio>
+            <Radio label="female">女</Radio>
+          </RadioGroup>
+        </FormItem>
+        <FormItem label="角色" prop="role">
+          <Select v-model="editForm.role" placeholder="请选择角色" style="width: 100%">
+            <Option v-for="role in roleOptions" :key="role.value" :value="role.value">{{ role.label }}</Option>
+          </Select>
+        </FormItem>
+        <FormItem label="所属门店" prop="store">
+          <Select v-model="editForm.store" placeholder="请选择门店" style="width: 100%">
+            <Option v-for="store in storeOptions" :key="store.value" :value="store.value">{{ store.label }}</Option>
+          </Select>
+        </FormItem>
+        <FormItem label="状态" prop="status">
+          <RadioGroup v-model="editForm.status">
+            <Radio label="active">在职</Radio>
+            <Radio label="inactive">离职</Radio>
+          </RadioGroup>
+        </FormItem>
+      </Form>
+    </Modal>
+
+    <Modal v-model="showDeleteModal" title="确认删除" @on-ok="confirmDelete">
+      <p>确定要删除员工 "<span class="delete-name">{{ deletingStaff?.name }}</span>" 吗？此操作不可恢复。</p>
+    </Modal>
   </div>
 </template>
 
@@ -216,6 +262,7 @@ interface Staff {
   avatar: string
   todayPerformance: number
   todayOrders: number
+  todaySchedule: string
 }
 
 const staffList = ref<Staff[]>([
@@ -228,7 +275,8 @@ const staffList = ref<Staff[]>([
     status: 'active',
     avatar: '',
     todayPerformance: 12580,
-    todayOrders: 45
+    todayOrders: 45,
+    todaySchedule: 'morning'
   },
   {
     id: 2,
@@ -239,7 +287,8 @@ const staffList = ref<Staff[]>([
     status: 'active',
     avatar: '',
     todayPerformance: 8960,
-    todayOrders: 32
+    todayOrders: 32,
+    todaySchedule: 'afternoon'
   },
   {
     id: 3,
@@ -250,7 +299,8 @@ const staffList = ref<Staff[]>([
     status: 'active',
     avatar: '',
     todayPerformance: 0,
-    todayOrders: 0
+    todayOrders: 0,
+    todaySchedule: 'day'
   },
   {
     id: 4,
@@ -261,7 +311,8 @@ const staffList = ref<Staff[]>([
     status: 'active',
     avatar: '',
     todayPerformance: 15680,
-    todayOrders: 56
+    todayOrders: 56,
+    todaySchedule: 'evening'
   },
   {
     id: 5,
@@ -272,7 +323,8 @@ const staffList = ref<Staff[]>([
     status: 'inactive',
     avatar: '',
     todayPerformance: 0,
-    todayOrders: 0
+    todayOrders: 0,
+    todaySchedule: 'off'
   },
   {
     id: 6,
@@ -283,7 +335,8 @@ const staffList = ref<Staff[]>([
     status: 'active',
     avatar: '',
     todayPerformance: 9860,
-    todayOrders: 38
+    todayOrders: 38,
+    todaySchedule: 'morning'
   }
 ])
 
@@ -322,8 +375,13 @@ const filteredStaffList = computed(() => {
 const showAddModal = ref(false)
 const showScheduleModal = ref(false)
 const showTodayScheduleModal = ref(false)
+const showEditModal = ref(false)
+const showDeleteModal = ref(false)
 const addFormRef = ref()
+const editFormRef = ref()
 const currentStaff = ref<Staff | null>(null)
+const editingStaffId = ref<number | null>(null)
+const deletingStaff = ref<Staff | null>(null)
 const selectedDate = ref(new Date())
 const todayScheduleType = ref('morning')
 
@@ -347,7 +405,23 @@ const addForm = reactive({
   status: 'active' as 'active' | 'inactive'
 })
 
+const editForm = reactive({
+  name: '',
+  gender: 'male' as 'male' | 'female',
+  role: '',
+  store: '',
+  status: 'active' as 'active' | 'inactive'
+})
+
 const addRules = {
+  name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+  gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
+  role: [{ required: true, message: '请选择角色', trigger: 'change' }],
+  store: [{ required: true, message: '请选择门店', trigger: 'change' }],
+  status: [{ required: true, message: '请选择状态', trigger: 'change' }]
+}
+
+const editRules = {
   name: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
   gender: [{ required: true, message: '请选择性别', trigger: 'change' }],
   role: [{ required: true, message: '请选择角色', trigger: 'change' }],
@@ -379,7 +453,8 @@ const handleAddStaff = () => {
         status: addForm.status,
         avatar: '',
         todayPerformance: 0,
-        todayOrders: 0
+        todayOrders: 0,
+        todaySchedule: 'morning'
       }
       staffList.value.push(newStaff)
       Message.success('员工添加成功')
@@ -391,6 +466,51 @@ const handleAddStaff = () => {
       addForm.status = 'active'
     }
   })
+}
+
+const editStaff = (staff: Staff) => {
+  editingStaffId.value = staff.id
+  editForm.name = staff.name
+  editForm.gender = staff.gender
+  editForm.role = staff.role
+  editForm.store = staff.store
+  editForm.status = staff.status
+  showEditModal.value = true
+}
+
+const handleEditStaff = () => {
+  editFormRef.value?.validate((valid: boolean) => {
+    if (valid && editingStaffId.value !== null) {
+      const index = staffList.value.findIndex(s => s.id === editingStaffId.value)
+      if (index !== -1) {
+        staffList.value[index].name = editForm.name
+        staffList.value[index].gender = editForm.gender
+        staffList.value[index].role = editForm.role
+        staffList.value[index].store = editForm.store
+        staffList.value[index].status = editForm.status
+        Message.success('员工更新成功')
+        showEditModal.value = false
+        editingStaffId.value = null
+      }
+    }
+  })
+}
+
+const deleteStaff = (staff: Staff) => {
+  deletingStaff.value = staff
+  showDeleteModal.value = true
+}
+
+const confirmDelete = () => {
+  if (deletingStaff.value) {
+    const index = staffList.value.findIndex(s => s.id === deletingStaff.value!.id)
+    if (index !== -1) {
+      staffList.value.splice(index, 1)
+      Message.success('员工删除成功')
+    }
+    showDeleteModal.value = false
+    deletingStaff.value = null
+  }
 }
 
 const handleDateChange = () => {
@@ -690,5 +810,106 @@ const saveTodaySchedule = () => {
   font-size: 13px;
   font-weight: 600;
   color: #2c3e50;
+}
+
+.search-section {
+  margin-bottom: 24px;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.search-form .ivu-form-item {
+  margin-bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-form .ivu-form-item-label {
+  width: auto;
+  padding-right: 0;
+  font-weight: 500;
+  color: #2c3e50;
+  white-space: nowrap;
+}
+
+.card-footer {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.schedule-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.today-schedule-label {
+  font-size: 12px;
+  color: #7f8c8d;
+}
+
+.today-schedule-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    transform: scale(1.02);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+  
+  .ivu-icon {
+    font-size: 14px;
+  }
+}
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fa;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    background: #667eea;
+    color: #fff;
+    transform: scale(1.1);
+  }
+  
+  &.delete:hover {
+    background: #ff4d4f;
+    color: #fff;
+  }
+}
+
+.delete-name {
+  font-weight: 600;
+  color: #ff4d4f;
 }
 </style>
