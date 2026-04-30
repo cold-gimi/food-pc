@@ -105,9 +105,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter, type RouteRecordNormalized } from 'vue-router'
 import { Message, Modal } from 'view-ui-plus'
+import { getMenuTree, type MenuItem } from '@/api/menu'
 
 const route = useRoute()
 const router = useRouter()
@@ -139,23 +140,20 @@ const storeList = [
 ]
 
 // 菜单列表
-const menuList = [
-  { path: '/dashboard', title: '首页', icon: 'ios-home' },
-  { path: '/food-manage', title: '菜品管理', icon: 'ios-restaurant' },
-  { path: '/category-manage', title: '分类管理', icon: 'ios-list' },
-  { path: '/finance', title: '财务中心', icon: 'ios-cash' },
-  { path: '/refund-manage', title: '退费管理', icon: 'ios-return-left' },
-  { 
-    path: '/store-operate', 
-    title: '门店运营', 
-    icon: 'ios-storefront',
-    children: [
-      { path: '/store-operate/store-manage', title: '门店管理', icon: 'ios-home-outline' },
-      { path: '/store-operate/table-manage', title: '桌台管理', icon: 'ios-grid' },
-      { path: '/store-operate/staff-manage', title: '员工管理', icon: 'ios-people' }
-    ]
+const menuList = ref<MenuItem[]>([])
+
+// 加载菜单数据
+const loadMenuList = async () => {
+  try {
+    const res = await getMenuTree()
+    if (res.code === 200) {
+      menuList.value = res.data
+    }
+  } catch (error) {
+    Message.error('菜单加载失败')
+    console.error('菜单加载失败:', error)
   }
-]
+}
 
 // 面包屑
 const breadcrumbs = computed(() => {
@@ -237,6 +235,11 @@ const handleUserAction = (action: string) => {
 // 监听全屏变化
 watch(() => document.fullscreenElement, (val: Element | null) => {
   isFullscreen.value = !!val
+})
+
+// 页面加载时获取菜单数据
+onMounted(() => {
+  loadMenuList()
 })
 </script>
 <style scoped lang="scss">
