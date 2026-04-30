@@ -39,12 +39,15 @@
               <Button type="primary" @click="handleSearch">
                 <Icon type="ios-search" /> 搜索
               </Button>
-              <Button style="margin-left: 8px" @click="handleReset">
+              <Button style="margin-left: 12px" @click="handleReset">
                 <Icon type="ios-refresh" /> 重置
               </Button>
-              <Button style="margin-left: 8px" @click="toggleAdvancedSearch">
+              <Button style="margin-left: 12px" @click="toggleAdvancedSearch">
                 <Icon :type="showAdvancedSearch ? 'ios-arrow-up' : 'ios-arrow-down'" /> 
                 {{ showAdvancedSearch ? '收起高级筛选' : '高级筛选' }}
+              </Button>
+              <Button type="primary" style="margin-left: 12px" @click="handleExport">
+                <Icon type="ios-cloud-download" /> 导出Excel
               </Button>
             </FormItem>
           </Form>
@@ -96,11 +99,6 @@
           </Form>
         </div>
       </div>
-      <div class="action-bar">
-        <Button type="primary" @click="handleExport">
-          <Icon type="ios-cloud-download" /> 导出Excel
-        </Button>
-      </div>
     </div>
 
     <div class="tab-section">
@@ -138,11 +136,11 @@
         </template>
         <template #action="{ row }">
           <Button 
-            v-for="btn in getActionButtons(row)" 
+            v-for="(btn, index) in getActionButtons(row)" 
             :key="btn.type"
             :type="btn.btnType || 'default'"
             size="small"
-            :style="{ marginLeft: btn.margin || '0' }"
+            :style="{ marginLeft: index > 0 ? '10px' : '0', marginRight: index < getActionButtons(row).length - 1 ? '10px' : '0' }"
             @click="handleAction(row, btn.type)"
           >
             {{ btn.label }}
@@ -704,20 +702,17 @@ onMounted(() => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
   
   &.advanced {
     padding-top: 16px;
     border-top: 1px dashed #e8eaed;
   }
-}
-
-.action-bar {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid #f0f0f0;
+  
+  .ivu-form-item {
+    margin-bottom: 0;
+    margin-right: 0;
+  }
 }
 
 .tab-section {
