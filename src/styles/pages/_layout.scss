@@ -1,0 +1,224 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.layout {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 200px;
+  height: 100%;
+  background: $bg-primary;
+  transition: width $transition-normal;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
+
+  &.collapsed {
+    width: 64px;
+  }
+}
+
+.sidebar-header {
+  height: 64px;
+  @include flex-center;
+  border-bottom: 1px solid $border-light;
+  flex-shrink: 0;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: $text-primary;
+  padding: 0 16px;
+
+  :deep(.ivu-icon) {
+    color: #2d8cf0;
+    flex-shrink: 0;
+  }
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  color: $text-primary;
+
+  .sidebar.collapsed & {
+    display: none;
+  }
+}
+
+.sidebar-menu {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  :deep(.ivu-menu) {
+    background: transparent;
+  }
+
+  :deep(.ivu-menu-item) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  :deep(.ivu-menu-light.ivu-menu-vertical .ivu-menu-item-active:not(.ivu-menu-submenu)) {
+    background: #e6f7ff;
+    color: #2d8cf0;
+    border-right: 3px solid #2d8cf0;
+  }
+
+  :deep(.ivu-menu-light.ivu-menu-vertical .ivu-menu-item:hover) {
+    background: $bg-tertiary;
+  }
+
+  :deep(.ivu-menu-item span) {
+    white-space: nowrap;
+  }
+
+  .sidebar.collapsed & :deep(.ivu-menu-item span) {
+    display: none;
+  }
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: $bg-secondary;
+}
+
+.header {
+  height: 64px;
+  background: $primary-gradient;
+  @include flex-between;
+  padding: 0 $spacing-2xl;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: $spacing-lg;
+}
+
+.collapse-btn {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  @include flex-center;
+  border-radius: $radius-md;
+  transition: all $transition-normal;
+  color: #fff;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: scale(1.05);
+  }
+}
+
+.breadcrumb {
+  font-size: $font-size-sm;
+
+  :deep(.ivu-breadcrumb-item-link) {
+    color: rgba(255, 255, 255, 0.8);
+    transition: color $transition-normal;
+
+    &:hover {
+      color: #fff;
+    }
+  }
+
+  :deep(.ivu-breadcrumb-item-separator) {
+    color: rgba(255, 255, 255, 0.5);
+  }
+
+  :deep(.ivu-breadcrumb-item:last-child .ivu-breadcrumb-item-link) {
+    color: #fff;
+    font-weight: 500;
+  }
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+
+.store-selector :deep(.ivu-btn) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px 12px;
+  border-radius: $radius-sm;
+  transition: all $transition-normal;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.notification-badge {
+  margin: 0 4px;
+
+  :deep(.ivu-btn) {
+    color: rgba(255, 255, 255, 0.9);
+    padding: 6px 10px;
+    border-radius: $radius-sm;
+    transition: all $transition-normal;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  :deep(.ivu-badge-count) {
+    top: 2px;
+    right: 2px;
+    box-shadow: 0 0 0 2px $primary-color;
+  }
+}
+
+.fullscreen-btn {
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px 10px;
+  border-radius: $radius-sm;
+  transition: all $transition-normal;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.user-dropdown :deep(.ivu-btn) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.9);
+  padding: 6px;
+  border-radius: 20px;
+  transition: all $transition-normal;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.user-dropdown :deep(.ivu-avatar) {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.username {
+  font-size: $font-size-sm;
+  font-weight: 500;
+}
+
+.content-container {
+  flex: 1;
+  overflow: auto;
+  padding: $spacing-xl;
+}

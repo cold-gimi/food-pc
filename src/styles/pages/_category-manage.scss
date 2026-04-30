@@ -1,0 +1,95 @@
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.category-manage {
+  width: 100%;
+}
+
+.table-section {
+  background: $bg-primary;
+  border-radius: $radius-md;
+  padding: $spacing-xl;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.table-header {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: $spacing-lg;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: $spacing-sm;
+
+  .ivu-btn {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    @include flex-center;
+    border-radius: 4px;
+    transition: all $transition-fast;
+  }
+}
+
+.edit-btn {
+  color: $primary-color;
+
+  &:hover {
+    background: #f0f5ff;
+    color: $primary-color;
+  }
+}
+
+.disable-btn {
+  color: #ff4d4f;
+
+  &:hover {
+    background: #fff1f0;
+    color: #ff4d4f;
+  }
+}
+
+.enable-btn {
+  color: $success-color;
+
+  &:hover {
+    background: #f6ffed;
+    color: $success-color;
+  }
+}
+
+.pagination-container {
+  display: flex;
+  justify-content: end;
+  margin-top: $spacing-xl;
+}
+
+.form-tip {
+  font-size: $font-size-xs;
+  color: $text-placeholder;
+  margin-top: $spacing-xs;
+}
+
+:deep(.ivu-table th) {
+  background: $bg-tertiary;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+:deep(.ivu-table-row:hover td) {
+  background: $bg-tertiary !important;
+}
+
+:deep(.ivu-tag-color-green) {
+  background: #f6ffed;
+  border-color: #b7eb8f;
+  color: $success-color;
+}
+
+:deep(.ivu-tag-color-default) {
+  background: $bg-tertiary;
+  border-color: $border-light;
+  color: $text-placeholder;
+}
