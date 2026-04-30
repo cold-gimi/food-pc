@@ -146,7 +146,7 @@
     <Modal
       v-model="showDetailModal"
       title="退款详情"
-      width="700px"
+      :width="700"
       :mask-closable="false"
     >
       <div v-if="currentDetail" class="detail-content">
@@ -208,7 +208,7 @@
         <Button v-if="currentDetail?.status === '待处理'" type="success" @click="handleApprove(currentDetail)">
           通过
         </Button>
-        <Button v-if="currentDetail?.status === '待处理'" type="error" style="margin-left: 8px" @click="showRejectModal">
+        <Button v-if="currentDetail?.status === '待处理'" type="error" style="margin-left: 8px" @click="openRejectModal">
           拒绝
         </Button>
         <Button @click="showDetailModal = false">关闭</Button>
@@ -218,7 +218,7 @@
     <Modal
       v-model="showRejectModal"
       title="拒绝退款"
-      width="500px"
+      :width="500"
       @on-ok="confirmReject"
     >
       <Form :model="rejectForm" :label-width="80">
@@ -471,7 +471,7 @@ const handleReject = (row: RefundRecord) => {
   showRejectModal.value = true
 }
 
-const showRejectModal = () => {
+const openRejectModal = () => {
   rejectForm.reason = ''
   showDetailModal.value = false
   showRejectModal.value = true
