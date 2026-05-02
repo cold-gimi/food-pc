@@ -1477,27 +1477,83 @@ const mockPermissionData = [
   { id: 507, name: '导出分类', code: 'category:export', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 7 }
 ]
 
-const buildPermissionTree = (permissions: typeof mockPermissionData, parentId: number | null = null): any[] => {
-  return permissions
-    .filter(p => p.parentId === parentId)
+const generateButtonPermissions = (menuId: number, menuCode: string): any[] => {
+  return [
+    { id: menuId * 100 + 1, name: '查看列表', code: `${menuCode}:list`, type: 'button' as const, parentId: menuId, path: '', icon: '', sort: 1 },
+    { id: menuId * 100 + 2, name: '查看详情', code: `${menuCode}:detail`, type: 'button' as const, parentId: menuId, path: '', icon: '', sort: 2 },
+    { id: menuId * 100 + 3, name: '新增', code: `${menuCode}:create`, type: 'button' as const, parentId: menuId, path: '', icon: '', sort: 3 },
+    { id: menuId * 100 + 4, name: '编辑', code: `${menuCode}:edit`, type: 'button' as const, parentId: menuId, path: '', icon: '', sort: 4 },
+    { id: menuId * 100 + 5, name: '删除', code: `${menuCode}:delete`, type: 'button' as const, parentId: menuId, path: '', icon: '', sort: 5 },
+    { id: menuId * 100 + 6, name: '导出', code: `${menuCode}:export`, type: 'button' as const, parentId: menuId, path: '', icon: '', sort: 6 }
+  ]
+}
+
+const buildMenuPermissionTree = (menus: typeof mockMenuData, parentId: number | null = null): any[] => {
+  return menus
+    .filter(menu => menu.parentId === parentId && menu.status === 1)
     .sort((a, b) => a.sort - b.sort)
-    .map(p => {
-      const children = buildPermissionTree(permissions, p.id)
+    .map(menu => {
+      const children = buildMenuPermissionTree(menus, menu.id)
+      const buttons = generateButtonPermissions(menu.id, menu.path.replace(/\//g, ':').substring(1) || 'dashboard')
+      
       return {
-        ...p,
-        children: children.length > 0 ? children : undefined
+        id: menu.id,
+        name: menu.title,
+        code: menu.path.replace(/\//g, ':').substring(1) || 'dashboard',
+        type: 'menu' as const,
+        parentId: menu.parentId,
+        path: menu.path,
+        icon: menu.icon,
+        sort: menu.sort,
+        children: children.length > 0 ? children : (buttons.length > 0 ? buttons : undefined)
       }
     })
 }
 
+const getAllMenuIds = (tree: any[]): number[] => {
+  const ids: number[] = []
+  const traverse = (items: any[]) => {
+    items.forEach(item => {
+      if (item.type === 'menu') {
+        ids.push(item.id)
+      }
+      if (item.children) {
+        traverse(item.children)
+      }
+    })
+  }
+  traverse(tree)
+  return ids
+}
+
+const getAllButtonIds = (tree: any[]): number[] => {
+  const ids: number[] = []
+  const traverse = (items: any[]) => {
+    items.forEach(item => {
+      if (item.type === 'button') {
+        ids.push(item.id)
+      }
+      if (item.children) {
+        traverse(item.children)
+      }
+    })
+  }
+  traverse(tree)
+  return ids
+}
+
 Mock.mock(/\/api\/permission\/stats/, 'get', () => {
+  const tree = buildMenuPermissionTree(menuData)
+  const menuIds = getAllMenuIds(tree)
+  const buttonIds = getAllButtonIds(tree)
+  
   return Mock.mock({
     code: 200,
     message: '获取成功',
     data: {
       totalRoles: roleData.length,
-      totalMenus: mockPermissionData.filter(p => p.type === 'menu').length,
-      totalButtons: mockPermissionData.filter(p => p.type === 'button').length,
+      totalMenus: menuIds.length,
+      totalButtons: buttonIds.length,
       activeStaff: staffData.filter(s => s.status === 1).length
     }
   })
@@ -1632,7 +1688,7 @@ Mock.mock(/\/api\/role\/\d+/, 'delete', (options: any) => {
 })
 
 Mock.mock(/\/api\/permission\/tree/, 'get', () => {
-  const tree = buildPermissionTree(mockPermissionData)
+  const tree = buildMenuPermissionTree(menuData)
   return Mock.mock({
     code: 200,
     message: '获取成功',
@@ -1646,8 +1702,9 @@ Mock.mock(/\/api\/role\/\d+\/permissions/, 'get', (options: any) => {
   const role = roleData.find(r => r.id === roleId)
 
   if (role) {
-    const menuIds = mockPermissionData.filter(p => p.type === 'menu').map(p => p.id)
-    const buttonIds = mockPermissionData.filter(p => p.type === 'button').map(p => p.id)
+    const tree = buildMenuPermissionTree(menuData)
+    const menuIds = getAllMenuIds(tree)
+    const buttonIds = getAllButtonIds(tree)
     
     return Mock.mock({
       code: 200,

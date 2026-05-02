@@ -1,10 +1,5 @@
 <template>
   <div class="permission-manage">
-    <div class="page-header">
-      <h3 class="page-title">权限管理</h3>
-      <Button type="primary" icon="ios-add" @click="openCreateRoleModal">新建角色</Button>
-    </div>
-
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-icon roles">
@@ -124,36 +119,87 @@
           </div>
 
           <div class="permission-tree">
-            <div
-              v-for="menu in filteredPermissions"
-              :key="menu.id"
-              class="menu-item"
+            <template
+              v-for="item in filteredPermissions"
+              :key="item.id"
             >
-              <div class="menu-header">
-                <Checkbox
-                  :value="isMenuSelected(menu.id)"
-                  @on-change="(val) => toggleMenu(menu, val)"
-                >
-                  <span class="menu-name">
-                    <Icon :type="menu.icon" />
-                    {{ menu.name }}
+              <div
+                class="menu-item"
+              >
+                <div class="menu-header">
+                  <Checkbox
+                    v-model="checkedItems[item.id]"
+                    :indeterminate="isIndeterminate(item)"
+                    @on-change="(val) => togglePermission(item, val)"
+                  >
+                    <span class="menu-name">
+                      <Icon v-if="item.icon" :type="item.icon" />
+                      {{ item.name }}
+                    </span>
+                  </Checkbox>
+                  <span class="menu-stats" v-if="item.type === 'menu'">
+                    {{ getChildMenuCount(item) }}个菜单 · {{ getChildButtonCount(item) }}个按钮
                   </span>
-                </Checkbox>
-                <span class="menu-stats">
-                  {{ getMenuChildCount(menu) }}个菜单 · {{ getButtonCount(menu) }}个按钮
-                </span>
-              </div>
-              <div class="button-list" v-if="menu.children && menu.children.length > 0">
-                <Checkbox
-                  v-for="button in menu.children"
-                  :key="button.id"
-                  :value="isButtonSelected(button.id)"
-                  @on-change="(val) => toggleButton(button, val)"
+                </div>
+                <div 
+                  class="sub-menu-list" 
+                  v-if="hasMenuChildren(item)"
                 >
-                  {{ button.name }}
-                </Checkbox>
+                  <div
+                    v-for="child in item.children"
+                    :key="child.id"
+                    class="sub-menu-item"
+                  >
+                    <div class="sub-menu-header">
+                      <Checkbox
+                        v-if="child.type === 'menu'"
+                        v-model="checkedItems[child.id]"
+                        :indeterminate="isIndeterminate(child)"
+                        @on-change="(val) => togglePermission(child, val)"
+                      >
+                        <span class="sub-menu-name">
+                          <Icon v-if="child.icon" :type="child.icon" />
+                          {{ child.name }}
+                        </span>
+                      </Checkbox>
+                      <Checkbox
+                        v-else
+                        v-model="checkedItems[child.id]"
+                        @on-change="(val) => togglePermission(child, val)"
+                      >
+                        {{ child.name }}
+                      </Checkbox>
+                    </div>
+                    <div 
+                      class="button-list" 
+                      v-if="hasButtonChildren(child)"
+                    >
+                      <Checkbox
+                        v-for="btn in child.children"
+                        :key="btn.id"
+                        v-model="checkedItems[btn.id]"
+                        @on-change="(val) => togglePermission(btn, val)"
+                      >
+                        {{ btn.name }}
+                      </Checkbox>
+                    </div>
+                  </div>
+                </div>
+                <div 
+                  class="button-list" 
+                  v-if="hasOnlyButtonChildren(item)"
+                >
+                  <Checkbox
+                    v-for="button in item.children"
+                    :key="button.id"
+                    v-model="checkedItems[button.id]"
+                    @on-change="(val) => togglePermission(button, val)"
+                  >
+                    {{ button.name }}
+                  </Checkbox>
+                </div>
               </div>
-            </div>
+            </template>
           </div>
         </div>
 
@@ -356,6 +402,8 @@ const selectedButtonIds = ref<number[]>([])
 const searchKeyword = ref('')
 const selectAll = ref(false)
 
+const checkedItems = reactive<Record<number, boolean>>({})
+
 const showRoleModal = ref(false)
 const isEditRole = ref(false)
 const roleFormRef = ref()
@@ -440,12 +488,32 @@ const loadPermissionTree = async () => {
   }
 }
 
+const getAllChildIds = (item: Permission): number[] => {
+  const ids: number[] = [item.id]
+  if (item.children) {
+    item.children.forEach(child => {
+      ids.push(...getAllChildIds(child))
+    })
+  }
+  return ids
+}
+
 const loadRolePermissions = async (roleId: number) => {
   try {
     const res = await getRolePermissions(roleId)
     if (res.code === 200) {
       selectedMenuIds.value = [...res.data.menuIds]
       selectedButtonIds.value = [...res.data.buttonIds]
+      
+      Object.keys(checkedItems).forEach(key => {
+        delete checkedItems[parseInt(key)]
+      })
+      
+      const allIds = [...res.data.menuIds, ...res.data.buttonIds]
+      allIds.forEach(id => {
+        checkedItems[id] = true
+      })
+      
       updateSelectAllState()
     }
   } catch (error) {
@@ -633,91 +701,140 @@ const removeMember = (member: RoleMember) => {
   })
 }
 
-const isMenuSelected = (id: number) => {
-  return selectedMenuIds.value.includes(id)
-}
-
-const isButtonSelected = (id: number) => {
-  return selectedButtonIds.value.includes(id)
-}
-
-const toggleMenu = (menu: Permission, selected: boolean) => {
+const togglePermission = (item: Permission, selected: boolean) => {
+  const childIds = getAllChildIds(item)
+  
   if (selected) {
-    if (!isMenuSelected(menu.id)) {
-      selectedMenuIds.value.push(menu.id)
-    }
-    if (menu.children) {
-      menu.children.forEach(btn => {
-        if (!isButtonSelected(btn.id)) {
-          selectedButtonIds.value.push(btn.id)
+    childIds.forEach(id => {
+      checkedItems[id] = true
+    })
+  } else {
+    childIds.forEach(id => {
+      delete checkedItems[id]
+    })
+  }
+  
+  syncSelectedIds()
+  updateSelectAllState()
+}
+
+const syncSelectedIds = () => {
+  selectedMenuIds.value = []
+  selectedButtonIds.value = []
+  
+  const collectIds = (items: Permission[]) => {
+    items.forEach(item => {
+      if (checkedItems[item.id]) {
+        if (item.type === 'menu') {
+          selectedMenuIds.value.push(item.id)
+        } else {
+          selectedButtonIds.value.push(item.id)
         }
-      })
-    }
-  } else {
-    selectedMenuIds.value = selectedMenuIds.value.filter(id => id !== menu.id)
-    if (menu.children) {
-      const childIds = menu.children.map(btn => btn.id)
-      selectedButtonIds.value = selectedButtonIds.value.filter(id => !childIds.includes(id))
-    }
+      }
+      if (item.children) {
+        collectIds(item.children)
+      }
+    })
   }
-  updateSelectAllState()
+  
+  collectIds(permissionTree.value)
 }
 
-const toggleButton = (button: Permission, selected: boolean) => {
-  if (selected) {
-    if (!isButtonSelected(button.id)) {
-      selectedButtonIds.value.push(button.id)
-    }
-  } else {
-    selectedButtonIds.value = selectedButtonIds.value.filter(id => id !== button.id)
+const isIndeterminate = (item: Permission): boolean => {
+  if (!item.children || item.children.length === 0) {
+    return false
   }
-  updateSelectAllState()
+  
+  const childIds = item.children.map(c => c.id)
+  const checkedCount = childIds.filter(id => checkedItems[id]).length
+  
+  return checkedCount > 0 && checkedCount < childIds.length
+}
+
+const hasMenuChildren = (item: Permission): boolean => {
+  return item.children ? item.children.some(c => c.type === 'menu') : false
+}
+
+const hasButtonChildren = (item: Permission): boolean => {
+  return item.children ? item.children.some(c => c.type === 'button') : false
+}
+
+const hasOnlyButtonChildren = (item: Permission): boolean => {
+  if (!item.children || item.children.length === 0) {
+    return false
+  }
+  return item.children.every(c => c.type === 'button')
+}
+
+const getChildMenuCount = (item: Permission): number => {
+  if (!item.children) return 0
+  
+  let count = 0
+  item.children.forEach(child => {
+    if (child.type === 'menu') {
+      count++
+    }
+  })
+  return count
+}
+
+const getChildButtonCount = (item: Permission): number => {
+  if (!item.children) return 0
+  
+  let count = 0
+  item.children.forEach(child => {
+    if (child.type === 'button') {
+      count++
+    } else if (child.children) {
+      count += getChildButtonCount(child)
+    }
+  })
+  return count
 }
 
 const handleSelectAll = (selected: boolean) => {
-  if (selected) {
-    permissionTree.value.forEach(menu => {
-      if (!isMenuSelected(menu.id)) {
-        selectedMenuIds.value.push(menu.id)
-      }
-      if (menu.children) {
-        menu.children.forEach(btn => {
-          if (!isButtonSelected(btn.id)) {
-            selectedButtonIds.value.push(btn.id)
-          }
-        })
+  const getAllIds = (items: Permission[]): number[] => {
+    const ids: number[] = []
+    items.forEach(item => {
+      ids.push(item.id)
+      if (item.children) {
+        ids.push(...getAllIds(item.children))
       }
     })
-  } else {
-    selectedMenuIds.value = []
-    selectedButtonIds.value = []
+    return ids
   }
+  
+  const allIds = getAllIds(permissionTree.value)
+  
+  if (selected) {
+    allIds.forEach(id => {
+      checkedItems[id] = true
+    })
+  } else {
+    allIds.forEach(id => {
+      delete checkedItems[id]
+    })
+  }
+  
+  syncSelectedIds()
 }
 
 const updateSelectAllState = () => {
-  const allMenuIds = permissionTree.value.map(m => m.id)
-  const allButtonIds: number[] = []
-  permissionTree.value.forEach(menu => {
-    if (menu.children) {
-      menu.children.forEach(btn => allButtonIds.push(btn.id))
-    }
-  })
-
-  const allMenusSelected = allMenuIds.length > 0 && 
-    allMenuIds.every(id => isMenuSelected(id))
-  const allButtonsSelected = allButtonIds.length > 0 && 
-    allButtonIds.every(id => isButtonSelected(id))
+  const getAllIds = (items: Permission[]): number[] => {
+    const ids: number[] = []
+    items.forEach(item => {
+      ids.push(item.id)
+      if (item.children) {
+        ids.push(...getAllIds(item.children))
+      }
+    })
+    return ids
+  }
   
-  selectAll.value = allMenusSelected && allButtonIds.length === 0 || 
-    (allMenusSelected && allButtonsSelected)
-}
-
-const getMenuChildCount = (menu: Permission) => {
-  return menu.children ? menu.children.filter(c => c.type === 'menu').length : 0
-}
-
-const getButtonCount = (menu: Permission) => {
-  return menu.children ? menu.children.filter(c => c.type === 'button').length : 0
+  const allIds = getAllIds(permissionTree.value)
+  const checkedCount = allIds.filter(id => checkedItems[id]).length
+  
+  selectAll.value = checkedCount === allIds.length && allIds.length > 0
 }
 
 const resetPermissions = () => {
@@ -762,20 +879,6 @@ onMounted(() => {
   height: 100%;
   display: flex;
   flex-direction: column;
-
-  .page-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-
-    .page-title {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 600;
-      color: #2c3e50;
-    }
-  }
 
   .stats-grid {
     display: grid;
@@ -1096,6 +1199,38 @@ onMounted(() => {
               }
             }
 
+            .sub-menu-list {
+              margin-top: 12px;
+              padding-left: 20px;
+
+              .sub-menu-item {
+                background: #fff;
+                border-radius: 6px;
+                padding: 12px;
+                margin-bottom: 8px;
+                border: 1px solid #e8eaed;
+
+                &:last-child {
+                  margin-bottom: 0;
+                }
+
+                .sub-menu-header {
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+
+                  .sub-menu-name {
+                    font-size: 13px;
+                    font-weight: 500;
+                    color: #2c3e50;
+                    display: flex;
+                    align-items: center;
+                    gap: 6px;
+                  }
+                }
+              }
+            }
+
             .button-list {
               margin-top: 12px;
               padding-left: 28px;
@@ -1182,11 +1317,13 @@ onMounted(() => {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #f0f0f0;
 
       .modal-subtitle {
         margin: 0;
-        font-size: 14px;
+        font-size: 16px;
         font-weight: 600;
         color: #2c3e50;
       }
@@ -1194,18 +1331,18 @@ onMounted(() => {
 
     .member-list-section {
       border: 1px solid #e8eaed;
-      border-radius: 8px;
+      border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
       .member-list-header {
         display: grid;
-        grid-template-columns: 60px 1fr 1fr 100px 100px;
-        padding: 12px 16px;
-        background: #fafbfc;
-        border-bottom: 1px solid #e8eaed;
+        grid-template-columns: 60px 1fr 1fr 100px 120px;
+        padding: 14px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         font-size: 13px;
         font-weight: 600;
-        color: #666;
+        color: #fff;
         align-items: center;
 
         div {
@@ -1219,24 +1356,25 @@ onMounted(() => {
 
       .member-list-item {
         display: grid;
-        grid-template-columns: 60px 1fr 1fr 100px 100px;
-        padding: 12px 16px;
+        grid-template-columns: 60px 1fr 1fr 100px 120px;
+        padding: 16px 20px;
         align-items: center;
         border-bottom: 1px solid #f0f0f0;
-        transition: background 0.2s;
+        transition: all 0.2s;
 
         &:last-child {
           border-bottom: none;
         }
 
         &:hover {
-          background: #fafbfc;
+          background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
         }
 
         .col-name,
         .col-phone {
           font-size: 14px;
           color: #2c3e50;
+          font-weight: 500;
         }
 
         .col-action {
@@ -1244,18 +1382,34 @@ onMounted(() => {
 
           .remove-btn {
             color: #ed4014;
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.2s;
+            font-size: 13px;
 
             &:hover {
-              color: #ff6b6b;
+              color: #fff;
+              background: #ed4014;
             }
           }
         }
       }
 
       .empty-members {
-        padding: 40px;
+        padding: 60px 20px;
         text-align: center;
         color: #999;
+
+        .Icon {
+          font-size: 48px;
+          margin-bottom: 16px;
+          color: #ccc;
+        }
+
+        p {
+          font-size: 14px;
+          margin: 0;
+        }
       }
     }
   }
@@ -1264,35 +1418,52 @@ onMounted(() => {
     .search-section {
       display: flex;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 20px;
+      padding: 16px;
+      background: #fafbfc;
+      border-radius: 12px;
+      border: 1px solid #e8eaed;
     }
 
     .available-members-list {
-      max-height: 300px;
+      max-height: 350px;
       overflow-y: auto;
       border: 1px solid #e8eaed;
-      border-radius: 8px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
       .list-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 12px 16px;
-        background: #fafbfc;
-        border-bottom: 1px solid #e8eaed;
+        padding: 14px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-bottom: none;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
 
         .selected-count {
           font-size: 13px;
-          color: #667eea;
+          color: #fff;
+          font-weight: 500;
+        }
+
+        :deep(.ivu-checkbox-wrapper) {
+          color: #fff;
         }
       }
 
       .member-option {
-        padding: 12px 16px;
+        padding: 14px 20px;
         border-bottom: 1px solid #f0f0f0;
+        transition: all 0.2s;
 
         &:last-child {
           border-bottom: none;
+        }
+
+        &:hover {
+          background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
         }
 
         .member-info {
@@ -1307,7 +1478,7 @@ onMounted(() => {
 
             .member-name {
               font-size: 14px;
-              font-weight: 500;
+              font-weight: 600;
               color: #2c3e50;
             }
 
