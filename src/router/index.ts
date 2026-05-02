@@ -13,6 +13,7 @@ import StaffManage from '@/views/store-operate/staff-manage/index.vue'
 import CouponManage from '@/views/marketing-manage/coupon-manage/index.vue'
 import PromotionManage from '@/views/marketing-manage/promotion-manage/index.vue'
 import MemberManage from '@/views/marketing-manage/member-manage/index.vue'
+import PermissionManage from '@/views/system-manage/permission-manage/index.vue'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -149,6 +150,25 @@ const routes: RouteRecordRaw[] = [
             meta: {
               title: '会员管理',
               icon: 'ios-people'
+            }
+          }
+        ]
+      },
+      {
+        path: 'system-manage',
+        redirect: '/system-manage/permission-manage',
+        meta: {
+          title: '系统管理',
+          icon: 'ios-settings'
+        },
+        children: [
+          {
+            path: 'permission-manage',
+            name: 'PermissionManage',
+            component: PermissionManage,
+            meta: {
+              title: '权限管理',
+              icon: 'ios-key'
             }
           }
         ]

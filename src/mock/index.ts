@@ -911,7 +911,9 @@ const mockMenuData = [
   { id: 10, path: '/marketing-manage', title: '营销管理', icon: 'ios-pricetags', sort: 8, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
   { id: 11, path: '/marketing-manage/coupon-manage', title: '优惠券', icon: 'ios-pricetag', sort: 1, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
   { id: 12, path: '/marketing-manage/promotion-manage', title: '促销活动', icon: 'ios-pricetag', sort: 2, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
-  { id: 13, path: '/marketing-manage/member-manage', title: '会员管理', icon: 'ios-people', sort: 3, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' }
+  { id: 13, path: '/marketing-manage/member-manage', title: '会员管理', icon: 'ios-people', sort: 3, status: 1, parentId: 10, createdAt: '2024-01-01 00:00:00' },
+  { id: 15, path: '/system-manage', title: '系统管理', icon: 'ios-settings', sort: 9, status: 1, parentId: null, createdAt: '2024-01-01 00:00:00' },
+  { id: 16, path: '/system-manage/permission-manage', title: '权限管理', icon: 'ios-key', sort: 1, status: 1, parentId: 15, createdAt: '2024-01-01 00:00:00' }
 ]
 
 let menuData = [...mockMenuData]
@@ -1422,6 +1424,326 @@ Mock.mock(/\/api\/member\/batch-import/, 'post', (options) => {
     code: 200,
     message: `批量导入成功，共导入${members.length}条数据`,
     data: null
+  })
+})
+
+const mockRoleData = [
+  { id: 1, name: '超级管理员', code: 'super_admin', description: '管理平台所有功能，无任何权限限制', color: '#667eea', isSystem: true, status: 1, memberCount: 3, menuCount: 38, buttonCount: 142, createdAt: '2024-01-01 10:00:00' },
+  { id: 2, name: '运营经理', code: 'operation_manager', description: '数据分析，运营决策', color: '#4ecdc4', isSystem: false, status: 1, memberCount: 5, menuCount: 25, buttonCount: 86, createdAt: '2024-01-15 10:00:00' },
+  { id: 3, name: '门店店长', code: 'store_manager', description: '门店事务全权管理', color: '#45b7d1', isSystem: false, status: 1, memberCount: 8, menuCount: 20, buttonCount: 68, createdAt: '2024-02-01 10:00:00' },
+  { id: 4, name: '收银员', code: 'cashier', description: '收银结账，基础操作', color: '#96ceb4', isSystem: false, status: 1, memberCount: 6, menuCount: 12, buttonCount: 42, createdAt: '2024-02-15 10:00:00' },
+  { id: 5, name: '服务员', code: 'waiter', description: '点单，退台管理', color: '#ffeaa7', isSystem: false, status: 1, memberCount: 4, menuCount: 8, buttonCount: 28, createdAt: '2024-03-01 10:00:00' },
+  { id: 6, name: '营销专员', code: 'marketing_specialist', description: '活动配置，会员运营', color: '#dfe6e9', isSystem: false, status: 1, memberCount: 2, menuCount: 15, buttonCount: 52, createdAt: '2024-03-15 10:00:00' }
+]
+
+let roleData = [...mockRoleData]
+
+const mockPermissionData = [
+  { id: 100, name: '数据中心', code: 'dashboard', type: 'menu' as const, parentId: null, path: '/dashboard', icon: 'ios-stats', sort: 1 },
+  { id: 101, name: '查看列表', code: 'dashboard:view', type: 'button' as const, parentId: 100, path: '', icon: '', sort: 1 },
+  { id: 102, name: '导出数据', code: 'dashboard:export', type: 'button' as const, parentId: 100, path: '', icon: '', sort: 2 },
+  
+  { id: 200, name: '订单管理', code: 'order', type: 'menu' as const, parentId: null, path: '/order-manage', icon: 'ios-list-box', sort: 2 },
+  { id: 201, name: '订单列表', code: 'order:list', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 1 },
+  { id: 202, name: '查看详情', code: 'order:detail', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 2 },
+  { id: 203, name: '新建订单', code: 'order:create', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 3 },
+  { id: 204, name: '编辑订单', code: 'order:edit', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 4 },
+  { id: 205, name: '接单/出餐', code: 'order:confirm', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 5 },
+  { id: 206, name: '取消订单', code: 'order:cancel', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 6 },
+  { id: 207, name: '导出订单', code: 'order:export', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 7 },
+  { id: 208, name: '打印小票', code: 'order:print', type: 'button' as const, parentId: 200, path: '', icon: '', sort: 8 },
+  
+  { id: 300, name: '退款管理', code: 'refund', type: 'menu' as const, parentId: null, path: '/refund-manage', icon: 'ios-return-left', sort: 3 },
+  { id: 301, name: '退款列表', code: 'refund:list', type: 'button' as const, parentId: 300, path: '', icon: '', sort: 1 },
+  { id: 302, name: '同意退款', code: 'refund:approve', type: 'button' as const, parentId: 300, path: '', icon: '', sort: 2 },
+  { id: 303, name: '拒绝退款', code: 'refund:reject', type: 'button' as const, parentId: 300, path: '', icon: '', sort: 3 },
+  { id: 304, name: '查看详情', code: 'refund:detail', type: 'button' as const, parentId: 300, path: '', icon: '', sort: 4 },
+  
+  { id: 400, name: '商品管理', code: 'food', type: 'menu' as const, parentId: null, path: '/food-manage', icon: 'ios-restaurant', sort: 4 },
+  { id: 401, name: '商品列表', code: 'food:list', type: 'button' as const, parentId: 400, path: '', icon: '', sort: 1 },
+  { id: 402, name: '新增商品', code: 'food:create', type: 'button' as const, parentId: 400, path: '', icon: '', sort: 2 },
+  { id: 403, name: '编辑商品', code: 'food:edit', type: 'button' as const, parentId: 400, path: '', icon: '', sort: 3 },
+  { id: 404, name: '删除商品', code: 'food:delete', type: 'button' as const, parentId: 400, path: '', icon: '', sort: 4 },
+  { id: 405, name: '上下架', code: 'food:status', type: 'button' as const, parentId: 400, path: '', icon: '', sort: 5 },
+  { id: 406, name: '导出商品', code: 'food:export', type: 'button' as const, parentId: 400, path: '', icon: '', sort: 6 },
+  
+  { id: 500, name: '菜品管理', code: 'category', type: 'menu' as const, parentId: null, path: '/category-manage', icon: 'ios-list', sort: 5 },
+  { id: 501, name: '分类列表', code: 'category:list', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 1 },
+  { id: 502, name: '新增分类', code: 'category:create', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 2 },
+  { id: 503, name: '编辑分类', code: 'category:edit', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 3 },
+  { id: 504, name: '删除分类', code: 'category:delete', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 4 },
+  { id: 505, name: '排序', code: 'category:sort', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 5 },
+  { id: 506, name: '启用禁用', code: 'category:status', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 6 },
+  { id: 507, name: '导出分类', code: 'category:export', type: 'button' as const, parentId: 500, path: '', icon: '', sort: 7 }
+]
+
+const buildPermissionTree = (permissions: typeof mockPermissionData, parentId: number | null = null): any[] => {
+  return permissions
+    .filter(p => p.parentId === parentId)
+    .sort((a, b) => a.sort - b.sort)
+    .map(p => {
+      const children = buildPermissionTree(permissions, p.id)
+      return {
+        ...p,
+        children: children.length > 0 ? children : undefined
+      }
+    })
+}
+
+Mock.mock(/\/api\/permission\/stats/, 'get', () => {
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      totalRoles: roleData.length,
+      totalMenus: mockPermissionData.filter(p => p.type === 'menu').length,
+      totalButtons: mockPermissionData.filter(p => p.type === 'button').length,
+      activeStaff: staffData.filter(s => s.status === 1).length
+    }
+  })
+})
+
+Mock.mock(/\/api\/role\/list/, 'get', (options: any) => {
+  const url = new URL(options.url, 'http://localhost')
+  const page = parseInt(url.searchParams.get('page') || '1')
+  const pageSize = parseInt(url.searchParams.get('pageSize') || '10')
+  const keyword = url.searchParams.get('keyword') || ''
+
+  let filteredRoles = [...roleData]
+  
+  if (keyword) {
+    filteredRoles = filteredRoles.filter(role => 
+      role.name.includes(keyword) || role.code.includes(keyword)
+    )
+  }
+
+  const total = filteredRoles.length
+  const start = (page - 1) * pageSize
+  const list = filteredRoles.slice(start, start + pageSize)
+
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: {
+      list,
+      total,
+      page,
+      pageSize
+    }
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+/, 'get', (options: any) => {
+  const idMatch = options.url.match(/\/api\/role\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const role = roleData.find(r => r.id === id)
+
+  if (role) {
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: role
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '角色不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/role$/, 'post', (options: any) => {
+  const body = JSON.parse(options.body)
+  const newRole = {
+    id: Math.max(...roleData.map(r => r.id)) + 1,
+    name: body.name || '',
+    code: body.code || '',
+    description: body.description || '',
+    color: body.color || '#667eea',
+    isSystem: false,
+    status: 1,
+    memberCount: 0,
+    menuCount: 0,
+    buttonCount: 0,
+    createdAt: new Date().toISOString().replace('T', ' ').substring(0, 19)
+  }
+  roleData.push(newRole)
+
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: { id: newRole.id }
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+/, 'put', (options: any) => {
+  const idMatch = options.url.match(/\/api\/role\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+  const body = JSON.parse(options.body)
+  const index = roleData.findIndex(r => r.id === id)
+
+  if (index !== -1) {
+    roleData[index] = {
+      ...roleData[index],
+      ...body,
+      id: roleData[index].id
+    }
+    return Mock.mock({
+      code: 200,
+      message: '更新成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '角色不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+/, 'delete', (options: any) => {
+  const idMatch = options.url.match(/\/api\/role\/(\d+)/)
+  const id = idMatch ? parseInt(idMatch[1]) : 0
+
+  const index = roleData.findIndex(r => r.id === id)
+  if (index !== -1) {
+    if (roleData[index].isSystem) {
+      return Mock.mock({
+        code: 400,
+        message: '系统内置角色不可删除',
+        data: null
+      })
+    }
+    roleData.splice(index, 1)
+    return Mock.mock({
+      code: 200,
+      message: '删除成功',
+      data: null
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '角色不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/permission\/tree/, 'get', () => {
+  const tree = buildPermissionTree(mockPermissionData)
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: tree
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+\/permissions/, 'get', (options: any) => {
+  const idMatch = options.url.match(/\/api\/role\/(\d+)\/permissions/)
+  const roleId = idMatch ? parseInt(idMatch[1]) : 0
+  const role = roleData.find(r => r.id === roleId)
+
+  if (role) {
+    const menuIds = mockPermissionData.filter(p => p.type === 'menu').map(p => p.id)
+    const buttonIds = mockPermissionData.filter(p => p.type === 'button').map(p => p.id)
+    
+    return Mock.mock({
+      code: 200,
+      message: '获取成功',
+      data: {
+        roleId,
+        menuIds,
+        buttonIds
+      }
+    })
+  }
+
+  return Mock.mock({
+    code: 404,
+    message: '角色不存在',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+\/permissions/, 'put', () => {
+  return Mock.mock({
+    code: 200,
+    message: '权限更新成功',
+    data: null
+  })
+})
+
+const getRoleMembersMock = (roleId: number) => {
+  const roleStaffMap: Record<number, number[]> = {
+    1: [1, 6],
+    2: [2, 3],
+    3: [4],
+    4: [5]
+  }
+  const staffIds = roleStaffMap[roleId] || []
+  return staffData.filter(s => staffIds.includes(s.id)).map(s => ({
+    id: s.id,
+    name: s.name,
+    phone: s.phone,
+    roleId,
+    avatar: s.avatar,
+    status: s.status
+  }))
+}
+
+Mock.mock(/\/api\/role\/\d+\/members/, 'get', (options: any) => {
+  const idMatch = options.url.match(/\/api\/role\/(\d+)\/members/)
+  const roleId = idMatch ? parseInt(idMatch[1]) : 0
+  const members = getRoleMembersMock(roleId)
+
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: members
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+\/members$/, 'post', () => {
+  return Mock.mock({
+    code: 200,
+    message: '添加成功',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/role\/\d+\/members\/\d+/, 'delete', () => {
+  return Mock.mock({
+    code: 200,
+    message: '移除成功',
+    data: null
+  })
+})
+
+Mock.mock(/\/api\/role\/members\/available/, 'get', (options: any) => {
+  const url = new URL(options.url, 'http://localhost')
+  const keyword = url.searchParams.get('keyword') || ''
+
+  let availableStaff = staffData.filter(s => s.status === 1)
+  
+  if (keyword) {
+    availableStaff = availableStaff.filter(s => 
+      s.name.includes(keyword) || s.phone.includes(keyword)
+    )
+  }
+
+  return Mock.mock({
+    code: 200,
+    message: '获取成功',
+    data: availableStaff.map(s => ({
+      id: s.id,
+      name: s.name,
+      phone: s.phone,
+      roleId: 0,
+      avatar: s.avatar,
+      status: s.status
+    }))
   })
 })
 
