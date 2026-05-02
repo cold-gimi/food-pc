@@ -3,22 +3,22 @@
     <div class="search-section">
       <div class="search-form">
         <div class="search-row basic">
-          <Form layout="inline" :model="searchForm">
-            <FormItem label="订单日期">
+          <Form layout="inline" label-width="100px" style="display: flex;width: 100%;" :model="searchForm">
+            <FormItem label="订单日期" style="flex: 1;">
               <DatePicker
                 v-model="searchForm.dateRange"
                 type="daterange"
                 placement="bottom-start"
                 placeholder="选择日期范围"
-                style="width: 260px"
+                style="width: 70%"
               />
             </FormItem>
-            <FormItem label="订单状态">
+            <FormItem label="订单状态" style="flex: 1;">
               <Select
                 v-model="searchForm.status"
                 placeholder="请选择订单状态"
                 clearable
-                style="width: 150px"
+                style="width: 70%"
               >
                 <Option value="pending">待接单</Option>
                 <Option value="processing">制作中</Option>
@@ -27,12 +27,12 @@
                 <Option value="cancelled">已取消</Option>
               </Select>
             </FormItem>
-            <FormItem label="订单号">
+            <FormItem label="订单号" style="flex: 1;">
               <Input
                 v-model="searchForm.orderNo"
                 placeholder="请输入订单号"
                 clearable
-                style="width: 200px"
+                style="width: 70%"
               />
             </FormItem>
             <FormItem>
@@ -42,59 +42,9 @@
               <Button style="margin-left: 12px" @click="handleReset">
                 <Icon type="ios-refresh" /> 重置
               </Button>
-              <Button style="margin-left: 12px" @click="toggleAdvancedSearch">
-                <Icon :type="showAdvancedSearch ? 'ios-arrow-up' : 'ios-arrow-down'" /> 
-                {{ showAdvancedSearch ? '收起高级筛选' : '高级筛选' }}
-              </Button>
               <Button type="primary" style="margin-left: 12px" @click="handleExport">
                 <Icon type="ios-cloud-download" /> 导出Excel
               </Button>
-            </FormItem>
-          </Form>
-        </div>
-        <div v-if="showAdvancedSearch" class="search-row advanced">
-          <Form layout="inline" :model="searchForm">
-            <FormItem label="顾客姓名">
-              <Input
-                v-model="searchForm.customerName"
-                placeholder="请输入顾客姓名"
-                clearable
-                style="width: 150px"
-              />
-            </FormItem>
-            <FormItem label="联系电话">
-              <Input
-                v-model="searchForm.customerPhone"
-                placeholder="请输入联系电话"
-                clearable
-                style="width: 150px"
-              />
-            </FormItem>
-            <FormItem label="桌台号">
-              <Input
-                v-model="searchForm.tableNo"
-                placeholder="请输入桌台号"
-                clearable
-                style="width: 120px"
-              />
-            </FormItem>
-            <FormItem label="金额范围">
-              <InputNumber v-model="searchForm.minAmount" :min="0" placeholder="最低" style="width: 100px" />
-              <span style="margin: 0 8px">至</span>
-              <InputNumber v-model="searchForm.maxAmount" :min="0" placeholder="最高" style="width: 100px" />
-            </FormItem>
-            <FormItem label="支付方式">
-              <Select
-                v-model="searchForm.payType"
-                placeholder="请选择支付方式"
-                clearable
-                style="width: 150px"
-              >
-                <Option value="wechat">微信支付</Option>
-                <Option value="alipay">支付宝</Option>
-                <Option value="cash">现金</Option>
-                <Option value="member">会员余额</Option>
-              </Select>
             </FormItem>
           </Form>
         </div>
@@ -140,7 +90,7 @@
             :key="btn.type"
             :type="btn.btnType || 'default'"
             size="small"
-            :style="{ marginLeft: index > 0 ? '10px' : '0', marginRight: index < getActionButtons(row).length - 1 ? '10px' : '0' }"
+            :style="{ marginLeft: index > 0 ? '5px' : '0', marginRight: index < getActionButtons(row).length - 1 ? '5px' : '0' }"
             @click="handleAction(row, btn.type)"
           >
             {{ btn.label }}
