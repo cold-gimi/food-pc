@@ -1,0 +1,64 @@
+$primary-color: #667eea;
+$primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+$secondary-color: #764ba2;
+
+$success-color: #19be6b;
+$warning-color: #faad14;
+$error-color: #ed4014;
+$info-color: #2db7f5;
+
+$text-primary: #2c3e50;
+$text-secondary: #666666;
+$text-placeholder: #999999;
+
+$bg-primary: #ffffff;
+$bg-secondary: #f5f7fa;
+$bg-tertiary: #fafafa;
+
+$border-color: #f0f0f0;
+$border-light: #e8eaed;
+
+$shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+$shadow-md: 0 2px 12px rgba(0, 0, 0, 0.05);
+$shadow-lg: 0 4px 20px rgba(0, 0, 0, 0.1);
+
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 12px;
+$spacing-lg: 16px;
+$spacing-xl: 20px;
+$spacing-2xl: 24px;
+
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-md: 15px;
+$font-size-lg: 16px;
+$font-size-xl: 18px;
+$font-size-2xl: 24px;
+$font-size-3xl: 26px;
+$font-size-4xl: 28px;
+
+$transition-fast: 0.2s;
+$transition-normal: 0.3s;
+$transition-slow: 0.5s;
+
+$gradient-revenue: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+$gradient-orders: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+$gradient-avg-price: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+$gradient-occupancy: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+$gradient-income: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+$gradient-expense: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+$gradient-profit: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+
+$z-dropdown: 1000;
+$z-sticky: 1020;
+$z-fixed: 1030;
+$z-modal-backdrop: 1040;
+$z-modal: 1050;
+$z-popover: 1060;
+$z-tooltip: 1070;
